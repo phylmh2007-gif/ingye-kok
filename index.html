@@ -156,6 +156,11 @@
   .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
 
   .wrap{width:100%; max-width:1040px; margin:0 auto; padding:0 16px;}
+  @keyframes tabSlideFromR{from{opacity:.4; transform:translateX(28px);}to{opacity:1; transform:translateX(0);}}
+  @keyframes tabSlideFromL{from{opacity:.4; transform:translateX(-28px);}to{opacity:1; transform:translateX(0);}}
+  .tab-slide-r{animation:tabSlideFromR .22s cubic-bezier(.22,1,.36,1);}
+  .tab-slide-l{animation:tabSlideFromL .22s cubic-bezier(.22,1,.36,1);}
+  @media (prefers-reduced-motion: reduce){ .tab-slide-r,.tab-slide-l{animation:none;} }
 
   /* ───── header ───── */
   .hdr{
@@ -1983,11 +1988,22 @@
   }
 
   /* ══════════════ tab / tour ══════════════ */
+  var _curTab = 'today';
   function setTab(tab, scrollTo){
-    var isToday = tab !== 'int';
-    document.body.setAttribute('data-tab', isToday ? 'today' : 'int');
-    $('#viewToday').hidden = !isToday;
-    $('#viewInt').hidden = isToday;
+    var nextTab = tab === 'int' ? 'int' : 'today';
+    var isToday = nextTab !== 'int';
+    var changed = (_curTab !== nextTab);
+    _curTab = nextTab;
+    document.body.setAttribute('data-tab', nextTab);
+    var vT = $('#viewToday'), vI = $('#viewInt');
+    vT.hidden = !isToday;
+    vI.hidden = isToday;
+    if (changed) {
+      var target = isToday ? vT : vI;
+      target.classList.remove('tab-slide-r', 'tab-slide-l');
+      void target.offsetWidth;
+      target.classList.add(isToday ? 'tab-slide-l' : 'tab-slide-r');
+    }
     $('#tabToday').classList.toggle('active', isToday);
     $('#tabInt').classList.toggle('active', !isToday);
     $('#tabToday').setAttribute('aria-selected', isToday ? 'true' : 'false');
@@ -2215,6 +2231,41 @@
   window.addEventListener('resize', function(){ growAll(); });
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) checkDay(); });
   window.addEventListener('focus', checkDay);
+
+  /* ══════════════ 좌우 손가락 스와이프 탭 전환 ══════════════ */
+  (function(){
+    var sx = 0, sy = 0, st = 0, tracking = false;
+    document.addEventListener('touchstart', function(ev){
+      if (!ev.touches || ev.touches.length !== 1) { tracking = false; return; }
+      var t = ev.target;
+      if (t && t.closest && t.closest('input, textarea, select, .tour-backdrop, .theme-backdrop, .modal-backdrop')) {
+        tracking = false; return;
+      }
+      var tourEl = document.getElementById('tour');
+      if (tourEl && !tourEl.hidden) { tracking = false; return; }
+      var themeEl = document.getElementById('themeBackdrop');
+      if (themeEl && !themeEl.hidden) { tracking = false; return; }
+      sx = ev.touches[0].clientX;
+      sy = ev.touches[0].clientY;
+      st = Date.now();
+      tracking = true;
+    }, { passive: true });
+    document.addEventListener('touchend', function(ev){
+      if (!tracking || !ev.changedTouches || !ev.changedTouches.length) return;
+      tracking = false;
+      var dx = ev.changedTouches[0].clientX - sx;
+      var dy = ev.changedTouches[0].clientY - sy;
+      var dt = Date.now() - st;
+      if (dt > 650) return;
+      if (Math.abs(dx) < 56) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (dx < 0 && _curTab === 'today') {
+        setTab('int');
+      } else if (dx > 0 && _curTab === 'int') {
+        setTab('today');
+      }
+    }, { passive: true });
+  })();
 
   /* ══════════════ init ══════════════ */
   /* ══════════════ theme picker (6종 · 2026 미니멀 톤) ══════════════ */
