@@ -748,7 +748,7 @@
       <p>앱을 닫아 둬도 삼성 · 구글 · 아이폰 캘린더가 교대 5분 전에 진짜 폰 알람을 울려요.</p>
       <div class="alarm-grid">
       <div class="field">
-        <div class="field-label">교대 시간</div>
+        <div class="field-label">교대 시간 <span style="font-weight:500; color:var(--muted); font-size:12px;">(24시간 · 숫자만 입력 가능)</span></div>
         <div id="timeRows" class="time-rows"></div>
         <button type="button" class="ghost-add" id="btnAddTime"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>교대 시간 추가</span></button>
       </div>
@@ -1455,7 +1455,7 @@
     var rows = $('#timeRows');
     rows.innerHTML = S.shifts.times.map(function(t, idx){
       return '<div class="time-row">' +
-        '<input type="time" class="time-input" data-time-idx="' + idx + '" value="' + esc(t) + '" step="300" aria-label="교대 시간 ' + (idx + 1) + '">' +
+        '<input type="text" inputmode="numeric" maxlength="5" placeholder="예) 09:00 또는 1830" class="time-input" data-time-idx="' + idx + '" value="' + esc(t) + '" aria-label="교대 시간 ' + (idx + 1) + '">' +
         (S.shifts.times.length > 1 ? '<button type="button" class="del" data-time-del="' + idx + '" aria-label="이 교대 시간 빼기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>' : '') +
       '</div>';
     }).join('');
@@ -1820,11 +1820,34 @@
     renderAlarmBar();
     renderPreview();
   }
+  function normalizeTimeText(val){
+    var raw = String(val || '').trim();
+    if (!raw) return null;
+    var digits = raw.replace(/[^0-9]/g, '');
+    var h, m;
+    if (raw.indexOf(':') !== -1) {
+      var p = raw.split(':');
+      h = parseInt(p[0], 10);
+      m = parseInt(p[1] || '0', 10);
+    } else if (digits.length === 4) {
+      h = parseInt(digits.slice(0, 2), 10);
+      m = parseInt(digits.slice(2, 4), 10);
+    } else if (digits.length === 3) {
+      h = parseInt(digits.slice(0, 1), 10);
+      m = parseInt(digits.slice(1, 3), 10);
+    } else if (digits.length >= 1 && digits.length <= 2) {
+      h = parseInt(digits, 10);
+      m = 0;
+    } else {
+      return null;
+    }
+    if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return pad(h) + ':' + pad(m);
+  }
   function setTimeAt(idx, val){
-    if (!val) return;
-    var p = String(val).split(':');
-    if (p.length < 2) return;
-    S.shifts.times[idx] = pad(+p[0]) + ':' + pad(+p[1]);
+    var norm = normalizeTimeText(val);
+    if (!norm) return;
+    S.shifts.times[idx] = norm;
     saveShifts();
     renderAlarmBar();
     renderPreview();
@@ -2158,7 +2181,14 @@
     var t = ev.target;
     if (!t || !t.getAttribute) return;
     if (t.hasAttribute('data-time-idx')) {
-      setTimeAt(+t.getAttribute('data-time-idx'), t.value);
+      var norm = normalizeTimeText(t.value);
+      if (norm) {
+        t.value = norm;
+        setTimeAt(+t.getAttribute('data-time-idx'), norm);
+      } else {
+        toast('00:00 ~ 23:59 사이로 입력해 주세요. (예: 09:00, 1830)');
+        t.value = S.shifts.times[+t.getAttribute('data-time-idx')] || '09:00';
+      }
       return;
     }
   });
