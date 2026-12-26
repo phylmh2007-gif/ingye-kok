@@ -418,8 +418,22 @@
   .alarm-grid{display:block;}
   .field{margin-bottom:14px;}
   .field-label{font-size:13.5px; font-weight:700; color:var(--ink); margin-bottom:8px;}
-  .time-rows{display:flex; flex-direction:column; gap:8px; margin-bottom:6px;}
-  .time-row{display:flex; align-items:center; gap:8px;}
+  .time-rows{display:flex; flex-direction:column; gap:10px; margin-bottom:8px;}
+  .time-row{display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--surface2);}
+  .time-card-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .ampm-seg{display:inline-flex; background:var(--track); border-radius:999px; padding:3px; gap:2px;}
+  .ampm-btn{min-height:36px; min-width:52px; padding:0 12px; border-radius:999px; font-size:13.5px; font-weight:700; color:var(--muted); background:transparent; transition:background .15s, color .15s;}
+  .ampm-btn.active{background:var(--cobalt-btn); color:#FFFFFF;}
+  .time-big-wrap{display:flex; align-items:center; gap:8px;}
+  .time-big{font-size:24px; font-weight:800; color:var(--ink); letter-spacing:-0.02em; font-variant-numeric:tabular-nums;}
+  .time-step-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .time-step-box{display:flex; align-items:center; justify-content:space-between; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:4px; gap:2px;}
+  .tstep-btn{width:40px; height:40px; border-radius:11px; background:var(--surface2); border:1px solid var(--line); color:var(--ink); font-size:20px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex:none;}
+  .tstep-btn:active{background:var(--cobalt-soft); color:var(--cobalt-text);}
+  .tstep-val{flex:1; min-width:0; text-align:center; font-size:15.5px; font-weight:800; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:1px;}
+  .tstep-num{width:34px; text-align:center; border:0; background:transparent; font-size:16px; font-weight:800; color:var(--ink); padding:0; -moz-appearance:textfield;}
+  .install-pill{min-height:36px; padding:0 11px; border-radius:999px; background:var(--cobalt-soft); border:1px solid var(--cobalt-border); color:var(--cobalt-text); font-size:12.5px; font-weight:800; display:inline-flex; align-items:center; gap:4px; flex:none;}
+  .install-pill:active{transform:scale(.97);}
   .time-input{
     flex:1; min-width:0; min-height:48px; border:1.5px solid var(--line2); border-radius:13px; background:var(--surface);
     padding:0 12px; font-size:16px; font-weight:700; color:var(--ink);
@@ -565,6 +579,7 @@
         </div>
       </div>
       <div class="hdr-actions">
+        <button type="button" class="install-pill" id="btnInstallApp" aria-label="홈 화면에 설치">설치</button>
         <button type="button" class="icon-btn" id="btnTheme" aria-label="배경 색깔 고르기"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></button>
         <button type="button" class="icon-btn" id="btnHelp" aria-label="사용법 다시 보기" data-tour-open><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button>
       </div>
@@ -753,7 +768,7 @@
       <p>앱을 닫아 둬도 삼성 · 구글 · 아이폰 캘린더가 교대 5분 전에 진짜 폰 알람을 울려요.</p>
       <div class="alarm-grid">
       <div class="field">
-        <div class="field-label">교대 시간 <span style="font-weight:500; color:var(--muted); font-size:12px;">(24시간 · 숫자만 입력 가능)</span></div>
+        <div class="field-label">교대 시간 <span style="font-weight:500; color:var(--muted); font-size:12px;">(오전/오후 · −/+ 또는 숫자 클릭)</span></div>
         <div id="timeRows" class="time-rows"></div>
         <button type="button" class="ghost-add" id="btnAddTime"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>교대 시간 추가</span></button>
       </div>
@@ -1459,9 +1474,34 @@
   function renderShiftSettings(){
     var rows = $('#timeRows');
     rows.innerHTML = S.shifts.times.map(function(t, idx){
-      return '<div class="time-row">' +
-        '<input type="text" inputmode="numeric" maxlength="5" placeholder="예) 09:00 또는 1830" class="time-input" data-time-idx="' + idx + '" value="' + esc(t) + '" aria-label="교대 시간 ' + (idx + 1) + '">' +
-        (S.shifts.times.length > 1 ? '<button type="button" class="del" data-time-del="' + idx + '" aria-label="이 교대 시간 빼기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>' : '') +
+      var p = String(t || '09:00').split(':');
+      var h24 = parseInt(p[0], 10); if (isNaN(h24)) h24 = 9;
+      var min = parseInt(p[1], 10); if (isNaN(min)) min = 0;
+      var isPm = h24 >= 12;
+      var h12 = h24 % 12; if (h12 === 0) h12 = 12;
+      return '<div class="time-row" data-time-card="' + idx + '">' +
+        '<div class="time-card-top">' +
+          '<div class="ampm-seg" role="group" aria-label="오전 오후 선택">' +
+            '<button type="button" class="ampm-btn' + (!isPm ? ' active' : '') + '" data-time-ampm="am" data-time-idx="' + idx + '">오전</button>' +
+            '<button type="button" class="ampm-btn' + (isPm ? ' active' : '') + '" data-time-ampm="pm" data-time-idx="' + idx + '">오후</button>' +
+          '</div>' +
+          '<div class="time-big-wrap">' +
+            '<span class="time-big">' + h12 + ':' + pad(min) + '</span>' +
+            (S.shifts.times.length > 1 ? '<button type="button" class="del" data-time-del="' + idx + '" aria-label="이 교대 시간 빼기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="time-step-grid">' +
+          '<div class="time-step-box">' +
+            '<button type="button" class="tstep-btn" data-time-step="h-" data-time-idx="' + idx + '" aria-label="1시간 줄이기">−</button>' +
+            '<span class="tstep-val"><input type="text" inputmode="numeric" maxlength="2" class="tstep-num" data-time-part="h" data-time-idx="' + idx + '" value="' + h12 + '" aria-label="시">시</span>' +
+            '<button type="button" class="tstep-btn" data-time-step="h+" data-time-idx="' + idx + '" aria-label="1시간 늘리기">+</button>' +
+          '</div>' +
+          '<div class="time-step-box">' +
+            '<button type="button" class="tstep-btn" data-time-step="m-" data-time-idx="' + idx + '" aria-label="5분 줄이기">−</button>' +
+            '<span class="tstep-val"><input type="text" inputmode="numeric" maxlength="2" class="tstep-num" data-time-part="m" data-time-idx="' + idx + '" value="' + pad(min) + '" aria-label="분">분</span>' +
+            '<button type="button" class="tstep-btn" data-time-step="m+" data-time-idx="' + idx + '" aria-label="5분 늘리기">+</button>' +
+          '</div>' +
+        '</div>' +
       '</div>';
     }).join('');
     var dc = $('#dayChips');
@@ -2155,6 +2195,39 @@
     if (tid === 'tourNext') { tourNext(); return; }
     if (tid === 'copyModalClose') { closeCopyModal(); return; }
 
+    el = closestAttr(t, 'data-time-ampm');
+    if (el) {
+      var aIdx = +el.getAttribute('data-time-idx');
+      var curA = (S.shifts.times[aIdx] || '09:00').split(':');
+      var ah = parseInt(curA[0], 10); if (isNaN(ah)) ah = 9;
+      var am = parseInt(curA[1], 10); if (isNaN(am)) am = 0;
+      var wantPm = el.getAttribute('data-time-ampm') === 'pm';
+      if (wantPm && ah < 12) ah += 12;
+      if (!wantPm && ah >= 12) ah -= 12;
+      setTimeAt(aIdx, pad(ah) + ':' + pad(am));
+      renderShiftSettings();
+      return;
+    }
+    el = closestAttr(t, 'data-time-step');
+    if (el) {
+      var sIdx = +el.getAttribute('data-time-idx');
+      var curS = (S.shifts.times[sIdx] || '09:00').split(':');
+      var sh = parseInt(curS[0], 10); if (isNaN(sh)) sh = 9;
+      var sm = parseInt(curS[1], 10); if (isNaN(sm)) sm = 0;
+      var op = el.getAttribute('data-time-step');
+      if (op === 'h+') sh = (sh + 1) % 24;
+      else if (op === 'h-') sh = (sh + 23) % 24;
+      else if (op === 'm+') {
+        sm = Math.floor(sm / 5) * 5 + 5;
+        if (sm >= 60) { sm = 0; sh = (sh + 1) % 24; }
+      } else if (op === 'm-') {
+        sm = sm % 5 === 0 ? sm - 5 : Math.floor(sm / 5) * 5;
+        if (sm < 0) { sm = 55; sh = (sh + 23) % 24; }
+      }
+      setTimeAt(sIdx, pad(sh) + ':' + pad(sm));
+      renderShiftSettings();
+      return;
+    }
     el = closestAttr(t, 'data-time-del');
     if (el) { removeTime(+el.getAttribute('data-time-del')); return; }
 
@@ -2196,6 +2269,33 @@
   document.addEventListener('change', function(ev){
     var t = ev.target;
     if (!t || !t.getAttribute) return;
+    if (t.hasAttribute('data-time-part')) {
+      var pIdx = +t.getAttribute('data-time-idx');
+      var part = t.getAttribute('data-time-part');
+      var curP = (S.shifts.times[pIdx] || '09:00').split(':');
+      var ph = parseInt(curP[0], 10); if (isNaN(ph)) ph = 9;
+      var pm = parseInt(curP[1], 10); if (isNaN(pm)) pm = 0;
+      var wasPm = ph >= 12;
+      var num = parseInt(String(t.value).replace(/[^0-9]/g, ''), 10);
+      if (part === 'h') {
+        if (!isNaN(num) && num >= 1 && num <= 12) {
+          ph = (num % 12) + (wasPm ? 12 : 0);
+          setTimeAt(pIdx, pad(ph) + ':' + pad(pm));
+        } else if (!isNaN(num) && num >= 0 && num <= 23) {
+          setTimeAt(pIdx, pad(num) + ':' + pad(pm));
+        } else {
+          toast('시는 1~12 (또는 0~23) 사이로 입력해 주세요.');
+        }
+      } else {
+        if (!isNaN(num) && num >= 0 && num <= 59) {
+          setTimeAt(pIdx, pad(ph) + ':' + pad(num));
+        } else {
+          toast('분은 0~59 사이로 입력해 주세요.');
+        }
+      }
+      renderShiftSettings();
+      return;
+    }
     if (t.hasAttribute('data-time-idx')) {
       var norm = normalizeTimeText(t.value);
       if (norm) {
@@ -2342,6 +2442,41 @@
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(function(){});
 }
+(function(){
+  var deferredPrompt = null;
+  var btn = document.getElementById('btnInstallApp');
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  window.addEventListener('appinstalled', function(){
+    if (btn) btn.hidden = true;
+  });
+  if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && btn) {
+    btn.hidden = true;
+  }
+  if (btn) {
+    btn.addEventListener('click', function(){
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function(){ deferredPrompt = null; });
+      } else {
+        var ua = navigator.userAgent || '';
+        var msg = /iPhone|iPad|iPod/i.test(ua)
+          ? '사파리 하단 [공유] → [홈 화면에 추가]를 눌러 주세요.'
+          : '브라우저 메뉴(⋮ 또는 ≡) → [현재 페이지 추가] / [홈 화면에 추가]를 눌러 주세요.';
+        var t = document.getElementById('toast');
+        if (t) {
+          t.textContent = msg;
+          t.classList.add('show');
+          setTimeout(function(){ t.classList.remove('show'); }, 4500);
+        } else {
+          alert(msg);
+        }
+      }
+    });
+  }
+})();
 </script>
 </body>
 </html>
