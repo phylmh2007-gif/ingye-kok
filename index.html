@@ -2565,7 +2565,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
       rec = new SpeechRec();
       rec.lang = 'ko-KR';
       rec.interimResults = true;
-      rec.continuous = (key === 'splitInput');
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
     } catch (e) {
       showMsg('마이크를 열지 못했어요. 브라우저 마이크 권한을 확인해 주세요.');
       return;
@@ -2576,19 +2577,19 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     btn.classList.add('recording');
     if (btn.id === 'micHint') {
       var lbl = document.getElementById('micHintLabel');
-      if (lbl) lbl.textContent = '듣는 중… (다시 누르면 끝)';
+      if (lbl) lbl.textContent = '듣는 중… (말 끝나면 자동 입력)';
     }
 
+    var lastFinal = '';
     rec.onresult = function(event){
-      var finalTxt = '';
-      var interimTxt = '';
-      for (var i = 0; i < event.results.length; i++) {
-        var res = event.results[i];
-        var tr = (res[0] && res[0].transcript) ? res[0].transcript : '';
-        if (res.isFinal) finalTxt += tr;
-        else interimTxt += tr;
+      var res = event.results && event.results.length ? event.results[event.results.length - 1] : null;
+      if (!res || !res[0]) return;
+      var spoken = String(res[0].transcript || '').trim();
+      if (!spoken) return;
+      if (res.isFinal) {
+        if (spoken === lastFinal) return;
+        lastFinal = spoken;
       }
-      var spoken = (finalTxt + interimTxt).trim();
       var sep = baseVal ? (key === 'splitInput' ? ', ' : ' ') : '';
       field.value = (baseVal + sep + spoken).trim();
       field.dispatchEvent(new Event('input', { bubbles: true }));
