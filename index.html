@@ -465,6 +465,82 @@
   .warn-note.err{color:var(--coral-text) !important;}
   .tiny{font-size:12px !important; color:var(--subtle) !important; text-align:center; margin:6px 0 0 !important; font-weight:500 !important; line-height:1.5;}
 
+  /* ───── 톡정리 시트 연결 · 가져오기 ───── */
+  .btn:disabled{opacity:.55; cursor:default;}
+  .ts-card{position:relative; transition:border-color .3s, box-shadow .3s;}
+  .ts-card.flash{border-color:var(--cobalt-border); box-shadow:0 0 0 4px var(--cobalt-soft);}
+  .ts-head{display:flex; align-items:flex-start; gap:10px;}
+  .ts-ic{width:38px; height:38px; border-radius:12px; background:var(--amber-soft); color:var(--amber-text); border:1px solid var(--amber-border); display:grid; place-items:center; flex:none;}
+  .ts-ic .ic{width:19px; height:19px;}
+  .ts-head-txt{flex:1; min-width:0;}
+  .ts-head-txt h2{font-size:17px; font-weight:800; letter-spacing:-0.03em; line-height:1.3; margin:0;}
+  .ts-head-txt h2 span{font-size:13px; font-weight:700; color:var(--muted); letter-spacing:-0.01em;}
+  .ts-head-txt p{font-size:13.5px; color:var(--ink2); margin:5px 0 0; line-height:1.5; font-weight:500;}
+  .ts-state{background:var(--slate-soft); color:var(--slate-text); border:1px solid var(--slate-border); flex:none; align-self:flex-start; margin-top:2px;}
+  .ts-state.on{background:var(--green-soft); color:var(--green-text); border-color:var(--green-border);}
+  .ts-card .field{margin-top:14px; margin-bottom:0;}
+  .ts-card .field-label{display:block;}
+  .ts-key-row{display:flex; gap:8px; align-items:stretch;}
+  .ts-key-row .text-input{flex:1; min-width:0;}
+  .ts-input{font-size:14px;}
+  .ts-eye{flex:none; padding:0 12px; gap:5px; font-size:13.5px; min-height:46px;}
+  .ts-eye .ic{width:16px; height:16px;}
+  .ts-status{margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--surface2); border:1px solid var(--line); font-size:13px; color:var(--ink2); font-weight:600; line-height:1.5; overflow-wrap:anywhere;}
+  .ts-status.ok{background:var(--green-soft); border-color:var(--green-border); color:var(--green-text);}
+  .ts-status.err{background:var(--coral-soft); border-color:var(--coral-border); color:var(--coral-text);}
+  .ts-actions{margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .ts-actions .btn{width:100%; min-height:50px; font-size:15px; padding:0 10px;}
+  .ts-disconnect{margin-top:10px; min-height:46px; font-size:14px; color:var(--coral-text); border-color:var(--coral-border);}
+  .ts-note{margin-top:10px !important; text-align:left !important;}
+
+  .ts-pull{
+    width:100%; display:flex; align-items:center; gap:11px; text-align:left;
+    background:var(--surface); border:1.5px solid var(--line); border-radius:16px;
+    padding:10px 12px; margin-bottom:12px; min-height:62px; box-shadow:var(--shadow-sm);
+    transition:border-color .15s, transform .08s;
+  }
+  .ts-pull:active{transform:scale(.99);}
+  .ts-pull:disabled{opacity:.7;}
+  .ts-pull-ic{width:38px; height:38px; border-radius:12px; background:var(--amber-soft); color:var(--amber-text); border:1px solid var(--amber-border); display:grid; place-items:center; flex:none;}
+  .ts-pull-ic .ic{width:19px; height:19px;}
+  .ts-pull-txt{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .ts-pull-txt strong{font-size:15px; font-weight:800; color:var(--ink); letter-spacing:-0.02em; line-height:1.3;}
+  .ts-pull-txt em{font-style:normal; font-size:12.5px; font-weight:600; color:var(--muted); margin-top:2px;}
+  .ts-pull-go{color:var(--subtle);}
+  .ts-pull.busy .ts-pull-ic .ic{animation:tsPulse 1s ease-in-out infinite;}
+  @keyframes tsPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .ts-backdrop{
+    position:fixed; inset:0; z-index:95; background:var(--backdrop);
+    display:flex; align-items:flex-end; justify-content:center; padding:12px 12px 0;
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  }
+  @media (min-width:640px){ .ts-backdrop{align-items:center; padding:16px;} }
+  .ts-sheet{
+    width:100%; max-width:480px; background:var(--surface); border:1px solid var(--line);
+    border-radius:24px 24px 0 0; padding:16px 16px calc(14px + env(safe-area-inset-bottom));
+    box-shadow:var(--shadow); display:flex; flex-direction:column; max-height:calc(100dvh - 36px);
+  }
+  @media (min-width:640px){ .ts-sheet{border-radius:24px;} }
+  .ts-sheet-hd{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .ts-sheet-title{display:flex; align-items:center; gap:8px; min-width:0;}
+  .ts-sheet-title h2{font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-0.03em;}
+  .ts-sheet-count{font-size:12px; font-weight:800; color:var(--amber-text); background:var(--amber-soft); border:1px solid var(--amber-border); padding:2px 8px; border-radius:999px; white-space:nowrap;}
+  .ts-sheet-sub{font-size:13px; color:var(--muted); margin:4px 0 0; line-height:1.5; font-weight:600;}
+  .ts-sheet-tools{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;}
+  .ts-sheet-hint{font-size:11.5px; color:var(--subtle); font-weight:600;}
+  .ts-cand-list{margin-top:8px; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:8px; padding:2px 2px 4px; flex:1; min-height:0;}
+  .ts-cand{display:flex; align-items:flex-start; gap:4px; background:var(--surface2); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px 6px 2px; cursor:pointer;}
+  .ts-cand.on{border-color:var(--cobalt-border); background:var(--cobalt-soft);}
+  .ts-cand .chk{width:42px; height:42px;}
+  .ts-cand-main{flex:1; min-width:0; padding:6px 0;}
+  .ts-cand-text{font-size:14.5px; font-weight:600; color:var(--ink); line-height:1.45; overflow-wrap:anywhere; margin:0;}
+  .ts-cand-meta{display:block; font-size:11.5px; color:var(--muted); font-weight:600; margin-top:4px; overflow-wrap:anywhere;}
+  .ts-cat-chip{flex:none; align-self:center; min-height:36px; padding:0 10px; display:inline-flex; align-items:center; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap;}
+  .ts-empty{padding:26px 14px; text-align:center; font-size:13.5px; color:var(--muted); font-weight:600; line-height:1.6;}
+  .ts-sheet-foot{margin-top:10px;}
+  .ts-sheet-foot .btn{width:100%; min-height:52px; font-size:16px;}
+
   /* ───── folds ───── */
   .fold{background:var(--surface); border:1px solid var(--line); border-radius:16px; margin-bottom:10px; overflow:hidden;}
   .fold summary{list-style:none; cursor:pointer; min-height:54px; display:flex; align-items:center; gap:8px; padding:0 14px 0 16px; font-size:14px; font-weight:700; color:var(--ink2);}
@@ -584,6 +660,10 @@
   <symbol id="i-chevr" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5"/></symbol>
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l.8-4.2L16.6 4a2.1 2.1 0 0 1 3 3L8.3 18.4l-3.8.9z"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2-.9 2-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.2 0-.9.8-1.7 1.8-1.7H17a5 5 0 0 0 5-5c0-4.97-4.48-9-10-9z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 7A2.5 2.5 0 0 1 7 4.5h10A2.5 2.5 0 0 1 19.5 7v6a2.5 2.5 0 0 1-2.5 2.5h-5L7.5 19v-3.5H7A2.5 2.5 0 0 1 4.5 13z"/><path d="M8.5 8.5h7M8.5 11.2h4.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.9 6.2A9.7 9.7 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a17 17 0 0 1-2.6 3.3M6.2 7.6A16.6 16.6 0 0 0 2.5 12S6 18.2 12 18.2c1.2 0 2.3-.2 3.3-.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M8.2 11.2l-2 2a3.4 3.4 0 0 0 4.8 4.8l2-2M15.8 12.8l2-2a3.4 3.4 0 0 0-4.8-4.8l-2 2"/></symbol>
 </svg>
 
 <header class="hdr" id="hdr">
@@ -652,6 +732,15 @@
         <button type="button" class="btn indigo" id="btnSplit"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg><span>자동 나누기</span></button>
       </div>
     </div>
+
+    <button type="button" class="ts-pull" id="btnTsPull">
+      <span class="ts-pull-ic" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span>
+      <span class="ts-pull-txt">
+        <strong>톡정리에서 불러오기</strong>
+        <em id="tsPullSub">먼저 톡정리 시트를 연결해 주세요</em>
+      </span>
+      <svg class="ic ts-pull-go" aria-hidden="true"><use href="#i-chevr"/></svg>
+    </button>
 
     <div class="card quick">
       <div class="quick-head"><strong>빠른 상태</strong><span>아무 일 없을 땐 원탭 마감</span></div>
@@ -782,6 +871,35 @@
         <button type="button" class="btn green" id="btnCopyPrompt"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>지시문 복사</span></button>
       </section>
     </div>
+
+    <section class="card ts-card" id="talksortCard" aria-labelledby="tsTitle">
+      <div class="ts-head">
+        <span class="ts-ic" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span>
+        <div class="ts-head-txt">
+          <h2 id="tsTitle">톡정리 시트 연결 <span>(내 카톡에서 가져오기)</span></h2>
+          <p>톡정리로 모은 최근 카톡 중 인계에 필요한 말만 골라 오늘 인계 칸으로 옮겨요.</p>
+        </div>
+        <span class="pill ts-state" id="tsState">연결 안 됨</span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="tsUrlInput">톡정리 웹 앱 주소</label>
+        <input type="url" id="tsUrlInput" class="text-input ts-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" aria-label="톡정리 웹 앱 주소">
+      </div>
+      <div class="field">
+        <label class="field-label" for="tsKeyInput">연결 키</label>
+        <div class="ts-key-row">
+          <input type="password" id="tsKeyInput" class="text-input ts-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="톡정리 시트에 넣은 연결 키" aria-label="연결 키">
+          <button type="button" class="btn sm outline ts-eye" id="btnTsKeyToggle" aria-label="연결 키 보기" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span id="tsKeyToggleLabel">보기</span></button>
+        </div>
+      </div>
+      <div class="ts-status" id="tsStatus" role="status" aria-live="polite">아직 연결되지 않았어요. 주소와 연결 키를 넣고 <b>연결 테스트</b> → <b>저장</b> 순서로 누르면 돼요.</div>
+      <div class="ts-actions">
+        <button type="button" class="btn cobalt" id="btnTsTest"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>연결 테스트</span></button>
+        <button type="button" class="btn outline" id="btnTsSave"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>저장</span></button>
+      </div>
+      <button type="button" class="btn outline block ts-disconnect" id="btnTsClear" hidden>연결 해제</button>
+      <p class="tiny ts-note">주소와 연결 키는 이 기기 브라우저에만 저장돼요 · 다른 곳으로 보내지 않아요</p>
+    </section>
 
     <section class="card alarm-card" id="alarmCard" aria-labelledby="alarmTitle">
       <span class="badge slate">예약 기능 없는 AI · 일반 폰 사용자</span>
@@ -944,6 +1062,28 @@
   </div>
 </div>
 
+<!-- ══════════ 톡정리에서 가져올 인계 고르기 ══════════ -->
+<div class="ts-backdrop modal-backdrop" id="tsSheet" hidden role="dialog" aria-modal="true" aria-labelledby="tsSheetTitle">
+  <div class="ts-sheet" role="document">
+    <div class="ts-sheet-hd">
+      <div class="ts-sheet-title">
+        <h2 id="tsSheetTitle">톡정리에서 가져올 인계</h2>
+        <span class="ts-sheet-count" id="tsCandCount">0건</span>
+      </div>
+      <button type="button" class="icon-btn" id="btnTsSheetClose" aria-label="닫기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="ts-sheet-sub" id="tsSheetSub">최근 48시간 카톡에서 인계거리를 찾았어요. 넣을 항목만 골라 주세요.</p>
+    <div class="ts-sheet-tools" id="tsSheetTools">
+      <button type="button" class="link-btn" id="btnTsSelAll">전체 해제</button>
+      <span class="ts-sheet-hint">뱃지를 누르면 추천 분류가 바뀌어요</span>
+    </div>
+    <div class="ts-cand-list" id="tsCandList"></div>
+    <div class="ts-sheet-foot">
+      <button type="button" class="btn cobalt block" id="btnTsAdd"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span id="tsAddLabel">선택한 항목 추가 (0)</span></button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="theme-backdrop" id="themeBackdrop" hidden role="dialog" aria-modal="true" aria-label="배경 색깔 고르기">
@@ -985,6 +1125,7 @@
   function uid(p){ return (p || 'i') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function safeSet(key, val){ try { localStorage.setItem(key, val); } catch (e) {} }
   function safeGet(key){ try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function safeRemove(key){ try { localStorage.removeItem(key); } catch (e) {} }
 
   /* ══════════════ constants ══════════════ */
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -1003,7 +1144,8 @@
   ];
   var KEYS = {
     items: 'ingye.items', checks: 'ingye.checks', checksDone: 'ingye.checksDone', closures: 'ingye.closures',
-    label: 'ingye.label', shifts: 'ingye.shifts', onboarded: 'ingye.onboarded', seed: 'ingye.seed'
+    label: 'ingye.label', shifts: 'ingye.shifts', onboarded: 'ingye.onboarded', seed: 'ingye.seed',
+    tsUrl: 'ingye.talksort.url', tsKey: 'ingye.talksort.key'
   };
   var DEF_ALARM_NOTE = "※ 다운로드한 파일을 한 번 열어 '추가'를 눌러야 휴대폰 캘린더에 등록됩니다.";
   var DEF_SHIFTS = { times: ['09:00'], days: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] };
@@ -1016,7 +1158,8 @@
   /* ══════════════ state ══════════════ */
   var S = {
     items: [], checks: [], checksDone: {}, closures: {}, label: DEF_LABEL,
-    shifts: { times: ['09:00'], days: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] }
+    shifts: { times: ['09:00'], days: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] },
+    ts: { url: '', key: '' }
   };
   var checksEditing = false;
   var labelEditing = false;
@@ -1058,6 +1201,8 @@
     } else {
       S.shifts = { times: DEF_SHIFTS.times.slice(), days: DEF_SHIFTS.days.slice() };
     }
+
+    S.ts = { url: String(safeGet(KEYS.tsUrl) || '').trim(), key: String(safeGet(KEYS.tsKey) || '').trim() };
   }
 
   function saveItems(){ safeSet(KEYS.items, JSON.stringify(S.items)); }
@@ -1569,6 +1714,7 @@
     renderDate();
     renderShiftSettings();
     renderLabel();
+    renderTsState();
     afterChange();
   }
 
@@ -2048,6 +2194,413 @@
     if (ok) toast('지침 파일을 만들었어요. 내 AI에게 건네 보세요.');
   }
 
+  /* ══════════════ 톡정리 시트 연결 · 가져오기 ══════════════ */
+  var TS_LIMIT = 100;
+  var TS_WINDOW_MS = 48 * 60 * 60 * 1000;
+  var TS_KEYWORDS = [
+    '파손', '고장', '수리', '구입', '구매', '필요', '교체', '부족', '방문', '업체', '예정', '연락', '전달',
+    '확인', '주의', '병원', '외출', '면회', '보육', '당직', '인계', '인수', '오전', '오후', '내일', '모레',
+    '분실', '누수', '정전', '보안', '잠금', '청소', '걸레', '식당', '약', '투약'
+  ];
+  var tsBusy = false;
+  var tsJsonpSeq = 0;
+  var tsCandidates = [];
+  var tsSel = {};
+
+  function tsConnected(){ return !!(S.ts && S.ts.url && S.ts.key); }
+  function tsErr(msg){ var e = new Error(msg); e.isTsErr = true; return e; }
+
+  function tsCheckUrl(u){
+    var s = String(u || '').trim();
+    if (!s) return '톡정리 웹 앱 주소를 먼저 넣어 주세요.';
+    if (!/^https:\/\//i.test(s) || s.indexOf('script.google.com/macros/s/') < 0 || s.indexOf('/exec') < 0) {
+      return '주소가 올바르지 않아요. 톡정리 시트의 웹 앱 주소(…/exec) 전체를 붙여넣어 주세요.';
+    }
+    return '';
+  }
+
+  function tsBuildUrl(baseUrl, key, limit){
+    var u = String(baseUrl || '').trim();
+    var sep = u.indexOf('?') >= 0 ? '&' : '?';
+    return u + sep + 'key=' + encodeURIComponent(key) + '&limit=' + encodeURIComponent(limit || TS_LIMIT);
+  }
+
+  function tsFetchJson(url, timeoutMs){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var timer = setTimeout(function(){ if (!done) { done = true; reject(new Error('timeout')); } }, timeoutMs || 9000);
+      if (typeof fetch !== 'function') { clearTimeout(timer); reject(new Error('no-fetch')); return; }
+      fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit' })
+        .then(function(res){
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then(function(txt){
+          if (done) return;
+          var data;
+          try { data = JSON.parse(txt); } catch (e) { throw new Error('bad-json'); }
+          done = true; clearTimeout(timer); resolve(data);
+        })
+        .catch(function(err){
+          if (done) return;
+          done = true; clearTimeout(timer); reject(err);
+        });
+    });
+  }
+
+  function tsFetchJsonp(url, timeoutMs){
+    return new Promise(function(resolve, reject){
+      var cbName = '__ingyeTsJsonp_' + (++tsJsonpSeq) + '_' + Date.now();
+      var script = document.createElement('script');
+      var done = false;
+      function cleanup(){
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      var timer = setTimeout(function(){ if (done) return; done = true; cleanup(); reject(new Error('jsonp-timeout')); }, timeoutMs || 9000);
+      window[cbName] = function(data){ if (done) return; done = true; clearTimeout(timer); cleanup(); resolve(data); };
+      script.onerror = function(){ if (done) return; done = true; clearTimeout(timer); cleanup(); reject(new Error('jsonp-error')); };
+      script.async = true;
+      script.src = url + '&callback=' + encodeURIComponent(cbName);
+      (document.head || document.documentElement).appendChild(script);
+    });
+  }
+
+  function tsNormalizeRows(data){
+    if (data == null || typeof data !== 'object') throw tsErr('시트 응답을 읽지 못했어요.');
+    if (data.ok === false) {
+      if (data.error === 'unauthorized') throw tsErr('연결 키가 맞지 않아요. 톡정리 시트에 넣은 연결 키와 같은지 확인해 주세요.');
+      throw tsErr('시트 응답 오류: ' + (data.error || '알 수 없음'));
+    }
+    if (!Array.isArray(data.rows)) throw tsErr('시트 응답에 rows가 없어요. Apps Script의 doGet 코드와 배포를 확인해 주세요.');
+    return data.rows;
+  }
+
+  function tsFetchRows(url, key, limit){
+    var base = tsBuildUrl(url, key, limit || TS_LIMIT);
+    return tsFetchJson(base, 9000)
+      .catch(function(err){
+        if (err && err.isTsErr) throw err;
+        return tsFetchJsonp(base, 9000);
+      })
+      .then(function(data){ return tsNormalizeRows(data); })
+      .catch(function(err){
+        if (err && err.isTsErr) throw err;
+        if (err && /timeout/i.test(String(err.message || ''))) throw tsErr('응답이 늦어 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        throw tsErr('구글 시트에 연결하지 못했어요. 인터넷 연결과 웹 앱 주소·배포 설정을 확인해 주세요.');
+      });
+  }
+
+  function tsParseTime(raw){
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return null;
+    if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s)) {
+      var d0 = new Date(s);
+      if (!isNaN(d0.getTime())) return d0.getTime();
+    }
+    var m = /^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(s);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) return d.getTime();
+    return null;
+  }
+
+  function tsWhen(ms){
+    if (!ms) return '';
+    var d = new Date(ms);
+    var h = d.getHours();
+    var hm = (h >= 12 ? '오후 ' : '오전 ') + ((h % 12) || 12) + ':' + pad(d.getMinutes());
+    var dk = dkey(d);
+    if (dk === todayKey()) return '오늘 ' + hm;
+    if (dk === shiftDay(todayKey(), -1)) return '어제 ' + hm;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + hm;
+  }
+
+  function tsNormText(t){ return String(t == null ? '' : t).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function tsDedupKey(t){ return tsNormText(maskText(t)).replace(/[\s.,!?~…"'“”‘’()\[\]{}·•\-–—*]+/g, ''); }
+  function tsIsHandoverText(t){
+    for (var i = 0; i < TS_KEYWORDS.length; i++) if (t.indexOf(TS_KEYWORDS[i]) >= 0) return true;
+    return false;
+  }
+
+  function tsBuildCandidates(rows, nowMs){
+    var seen = {};
+    S.items.forEach(function(i){ var k = tsDedupKey(i.text); if (k) seen[k] = 1; });
+    var out = [];
+    var now = nowMs || Date.now();
+    (rows || []).forEach(function(row){
+      if (!row || typeof row !== 'object') return;
+      var text = String(row.text == null ? '' : row.text).replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      if (text.toLowerCase() === '[not_text]') return;
+      var ms = tsParseTime(row.time);
+      if (ms && (now - ms) > TS_WINDOW_MS) return;
+      if (!tsIsHandoverText(text)) return;
+      var key = tsDedupKey(text);
+      if (!key || seen[key]) return;
+      seen[key] = 1;
+      out.push({
+        id: 't' + out.length,
+        text: text.length > 300 ? text.slice(0, 299) + '…' : text,
+        room: String(row.room == null ? '' : row.room).trim(),
+        sender: String(row.sender == null ? '' : row.sender).trim(),
+        time: ms || 0,
+        cat: classify(text)
+      });
+    });
+    return out;
+  }
+
+  function tsSetStatus(html, cls){
+    var box = $('#tsStatus');
+    if (!box) return;
+    box.innerHTML = html;
+    box.classList.remove('ok', 'err');
+    if (cls) box.classList.add(cls);
+  }
+
+  function renderTsState(){
+    var on = tsConnected();
+    var pill = $('#tsState');
+    if (pill) { pill.textContent = on ? '연결됨' : '연결 안 됨'; pill.classList.toggle('on', on); }
+    var clr = $('#btnTsClear');
+    if (clr) clr.hidden = !on;
+    var sub = $('#tsPullSub');
+    if (sub) sub.textContent = on ? '연결됨 · 최근 카톡에서 인계거리 찾기' : '먼저 톡정리 시트를 연결해 주세요';
+  }
+
+  function tsToggleKey(){
+    var inp = $('#tsKeyInput');
+    if (!inp) return;
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    var btn = $('#btnTsKeyToggle');
+    if (btn) {
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? '연결 키 숨기기' : '연결 키 보기');
+    }
+    var lbl = $('#tsKeyToggleLabel');
+    if (lbl) lbl.textContent = show ? '숨기기' : '보기';
+    var use = btn ? btn.querySelector('use') : null;
+    if (use) use.setAttribute('href', show ? '#i-eyeoff' : '#i-eye');
+  }
+
+  function tsReadInputs(){
+    var u = $('#tsUrlInput'), k = $('#tsKeyInput');
+    return { url: u ? String(u.value || '').trim() : '', key: k ? String(k.value || '').trim() : '' };
+  }
+
+  function tsTest(){
+    if (tsBusy) return;
+    var v = tsReadInputs();
+    var err = tsCheckUrl(v.url);
+    if (err) { tsSetStatus(err, 'err'); toast(err); if ($('#tsUrlInput')) $('#tsUrlInput').focus(); return; }
+    if (!v.key) { var mk = '연결 키를 넣어 주세요.'; tsSetStatus(mk, 'err'); toast(mk); if ($('#tsKeyInput')) $('#tsKeyInput').focus(); return; }
+    var btn = $('#btnTsTest');
+    tsBusy = true;
+    if (btn) btn.disabled = true;
+    tsSetStatus('연결을 확인하는 중…', '');
+    tsFetchRows(v.url, v.key, TS_LIMIT).then(function(rows){
+      tsBusy = false;
+      if (btn) btn.disabled = false;
+      tsSetStatus('<b>연결 성공</b> · 최근 카톡 ' + rows.length + '건을 확인했어요. 아래 <b>저장</b>을 누르면 이 기기에 저장돼요.', 'ok');
+      toast('연결 성공 · 카톡 ' + rows.length + '건을 확인했어요');
+    }).catch(function(e){
+      tsBusy = false;
+      if (btn) btn.disabled = false;
+      var msg = (e && e.message) ? e.message : '연결을 확인해 주세요.';
+      tsSetStatus(msg, 'err');
+      toast(msg);
+    });
+  }
+
+  function tsSave(){
+    var v = tsReadInputs();
+    var err = tsCheckUrl(v.url);
+    if (err) { tsSetStatus(err, 'err'); toast(err); if ($('#tsUrlInput')) $('#tsUrlInput').focus(); return; }
+    if (!v.key) { var mk = '연결 키를 넣어 주세요.'; tsSetStatus(mk, 'err'); toast(mk); if ($('#tsKeyInput')) $('#tsKeyInput').focus(); return; }
+    S.ts = { url: v.url, key: v.key };
+    safeSet(KEYS.tsUrl, v.url);
+    safeSet(KEYS.tsKey, v.key);
+    renderTsState();
+    tsSetStatus('저장됐어요. 오늘 인계 탭의 <b>톡정리에서 불러오기</b>를 누르면 최근 카톡을 가져와요.', 'ok');
+    toast('톡정리 시트 연결을 저장했어요');
+  }
+
+  function tsClear(){
+    S.ts = { url: '', key: '' };
+    safeRemove(KEYS.tsUrl);
+    safeRemove(KEYS.tsKey);
+    var u = $('#tsUrlInput'), k = $('#tsKeyInput');
+    if (u) u.value = '';
+    if (k) k.value = '';
+    renderTsState();
+    tsSetStatus('연결을 해제했어요. 이 기기에 저장된 주소와 연결 키를 지웠어요.', '');
+    toast('톡정리 시트 연결을 해제했어요');
+  }
+
+  function tsCandHTML(c){
+    var ci = catInfo(c.cat);
+    var on = !!tsSel[c.id];
+    var meta = [];
+    if (c.room) meta.push(c.room);
+    if (c.sender) meta.push(c.sender);
+    var when = tsWhen(c.time);
+    if (when) meta.push(when);
+    return '<div class="ts-cand' + (on ? ' on' : '') + '" data-ts-toggle="' + esc(c.id) + '">' +
+      '<button type="button" class="chk' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" data-ts-toggle="' + esc(c.id) + '" aria-label="이 항목 고르기">' +
+        '<span class="chk-box"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>' +
+      '</button>' +
+      '<div class="ts-cand-main">' +
+        '<p class="ts-cand-text">' + esc(c.text) + '</p>' +
+        (meta.length ? '<span class="ts-cand-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
+      '</div>' +
+      '<button type="button" class="cat-chip ' + esc(c.cat) + ' ts-cat-chip" data-ts-cat="' + esc(c.id) + '" aria-label="추천 분류 바꾸기: ' + esc(ci.no + ' ' + ci.name) + '">' + ci.no + ' ' + esc(ci.name) + '</button>' +
+    '</div>';
+  }
+
+  function tsSelCount(){
+    var n = 0;
+    tsCandidates.forEach(function(c){ if (tsSel[c.id]) n++; });
+    return n;
+  }
+
+  function tsUpdateAddBtn(){
+    var n = tsSelCount();
+    var btn = $('#btnTsAdd');
+    if (btn) btn.disabled = (n === 0);
+    var lbl = $('#tsAddLabel');
+    if (lbl) lbl.textContent = '선택한 항목 추가 (' + n + ')';
+    var allBtn = $('#btnTsSelAll');
+    if (allBtn) allBtn.textContent = (tsCandidates.length > 0 && n === tsCandidates.length) ? '전체 해제' : '전체 선택';
+  }
+
+  function tsRenderSheet(){
+    var list = $('#tsCandList');
+    if (!list) return;
+    var n = tsCandidates.length;
+    var cnt = $('#tsCandCount');
+    if (cnt) cnt.textContent = n + '건';
+    var sub = $('#tsSheetSub');
+    var tools = $('#tsSheetTools');
+    if (!n) {
+      if (sub) sub.textContent = '최근 48시간 카톡에서 인계 관련 내용을 찾지 못했어요.';
+      if (tools) tools.hidden = true;
+      list.innerHTML = '<div class="ts-empty">새 카톡이 쌓인 뒤 다시 눌러 보세요.<br>이미 오늘 인계에 적어 둔 내용은 빼고 골라요.</div>';
+    } else {
+      if (sub) sub.textContent = '최근 48시간 카톡에서 인계 관련 ' + n + '건을 찾았어요. 이미 적은 내용은 빼고, 넣을 항목만 골라 주세요.';
+      if (tools) tools.hidden = false;
+      list.innerHTML = tsCandidates.map(tsCandHTML).join('');
+      list.scrollTop = 0;
+    }
+    tsUpdateAddBtn();
+  }
+
+  function tsOpenSheet(cands){
+    tsCandidates = cands || [];
+    tsSel = {};
+    tsCandidates.forEach(function(c){ tsSel[c.id] = true; });
+    tsRenderSheet();
+    var sh = $('#tsSheet');
+    if (sh) sh.hidden = false;
+    document.body.classList.add('no-scroll');
+  }
+
+  function tsCloseSheet(){
+    var sh = $('#tsSheet');
+    if (sh) sh.hidden = true;
+    if ($('#tour').hidden && $('#copyModal').hidden && $('#themeBackdrop').hidden) document.body.classList.remove('no-scroll');
+  }
+
+  function tsToggleCand(id){
+    if (!id || !Object.prototype.hasOwnProperty.call(tsSel, id)) return;
+    tsSel[id] = !tsSel[id];
+    var row = document.querySelector('.ts-cand[data-ts-toggle="' + id + '"]');
+    if (row) {
+      row.classList.toggle('on', !!tsSel[id]);
+      var chk = row.querySelector('button.chk');
+      if (chk) {
+        chk.classList.toggle('on', !!tsSel[id]);
+        chk.setAttribute('aria-checked', tsSel[id] ? 'true' : 'false');
+      }
+    }
+    tsUpdateAddBtn();
+  }
+
+  function tsToggleAll(){
+    var all = tsCandidates.length > 0 && tsSelCount() === tsCandidates.length;
+    tsCandidates.forEach(function(c){ tsSel[c.id] = !all; });
+    tsRenderSheet();
+  }
+
+  function tsCycleCat(id){
+    var c = null;
+    for (var i = 0; i < tsCandidates.length; i++) if (tsCandidates[i].id === id) { c = tsCandidates[i]; break; }
+    if (!c) return;
+    var order = ['damage', 'check', 'note'];
+    var idx = order.indexOf(c.cat);
+    c.cat = order[(idx + 1) % order.length];
+    var ci = catInfo(c.cat);
+    var chip = document.querySelector('[data-ts-cat="' + id + '"]');
+    if (chip) {
+      chip.classList.remove('damage', 'check', 'note');
+      chip.classList.add(c.cat);
+      chip.textContent = ci.no + ' ' + ci.name;
+      chip.setAttribute('aria-label', '추천 분류 바꾸기: ' + ci.no + ' ' + ci.name);
+    }
+  }
+
+  function tsPull(){
+    if (!tsConnected()) {
+      setTab('int', '#talksortCard');
+      toast('톡정리 시트를 먼저 연결해 주세요');
+      setTimeout(function(){
+        var card = $('#talksortCard');
+        if (card) { card.classList.add('flash'); setTimeout(function(){ card.classList.remove('flash'); }, 1400); }
+        var inp = $('#tsUrlInput');
+        if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+      }, 430);
+      return;
+    }
+    if (tsBusy) return;
+    tsBusy = true;
+    var btn = $('#btnTsPull');
+    if (btn) { btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true'); btn.disabled = true; }
+    var sub = $('#tsPullSub');
+    if (sub) sub.textContent = '최근 카톡을 불러오는 중…';
+    tsFetchRows(S.ts.url, S.ts.key, TS_LIMIT).then(function(rows){
+      tsBusy = false;
+      if (btn) { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); btn.disabled = false; }
+      renderTsState();
+      tsOpenSheet(tsBuildCandidates(rows));
+    }).catch(function(e){
+      tsBusy = false;
+      if (btn) { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); btn.disabled = false; }
+      renderTsState();
+      toast((e && e.message) ? e.message : '톡정리 시트에서 불러오지 못했어요.');
+    });
+  }
+
+  function tsAddSelected(){
+    var picked = tsCandidates.filter(function(c){ return tsSel[c.id]; });
+    if (!picked.length) { toast('넣을 항목을 하나 이상 골라 주세요'); return; }
+    var counts = { damage: 0, check: 0, note: 0 };
+    picked.forEach(function(c){
+      addItem(c.cat, c.text, todayKey(), 'open');
+      counts[c.cat]++;
+    });
+    saveItems();
+    tsCloseSheet();
+    afterChange();
+    flashCols(counts);
+    var first = picked[0].cat;
+    if (window.innerWidth < 860) {
+      var sec = document.querySelector('[data-col="' + first + '"]');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    toast(picked.length + '개를 오늘 인계에 담았어요');
+  }
+
   /* ══════════════ tab / tour ══════════════ */
   var _curTab = 'today';
   function setTab(tab, scrollTo){
@@ -2183,6 +2736,21 @@
 
     if (closestAttr(t, 'data-mask')) { maskAll(); return; }
 
+    el = closestAttr(t, 'data-ts-cat');
+    if (el) { tsCycleCat(el.getAttribute('data-ts-cat')); return; }
+
+    el = closestAttr(t, 'data-ts-toggle');
+    if (el) { tsToggleCand(el.getAttribute('data-ts-toggle')); return; }
+
+    if (tid === 'btnTsKeyToggle') { tsToggleKey(); return; }
+    if (tid === 'btnTsTest') { tsTest(); return; }
+    if (tid === 'btnTsSave') { tsSave(); return; }
+    if (tid === 'btnTsClear') { tsClear(); return; }
+    if (tid === 'btnTsPull') { tsPull(); return; }
+    if (tid === 'btnTsSheetClose') { tsCloseSheet(); return; }
+    if (tid === 'btnTsSelAll') { tsToggleAll(); return; }
+    if (tid === 'btnTsAdd') { tsAddSelected(); return; }
+
     if (tid === 'btnHelp') { openTour(); return; }
     if (tid === 'btnTheme') { openThemeSheet(); return; }
     if (tid === 'btnCloseTheme' || tid === 'themeBackdrop') { closeThemeSheet(); return; }
@@ -2256,6 +2824,7 @@
     if (el) { toggleDay(el.getAttribute('data-day')); return; }
 
     if (ev.target && ev.target.id === 'copyModal') { closeCopyModal(); return; }
+    if (ev.target && ev.target.id === 'tsSheet') { tsCloseSheet(); return; }
   });
 
   document.addEventListener('input', function(ev){
@@ -2333,6 +2902,7 @@
   document.addEventListener('keydown', function(ev){
     var t = ev.target;
     if (ev.key === 'Escape') {
+      if (!$('#tsSheet').hidden) { tsCloseSheet(); return; }
       if (!$('#copyModal').hidden) { closeCopyModal(); return; }
       if (!$('#tour').hidden) { closeTour(); return; }
       if (labelEditing) { cancelLabelEdit(); return; }
@@ -2366,6 +2936,8 @@
       if (tourEl && !tourEl.hidden) { tracking = false; return; }
       var themeEl = document.getElementById('themeBackdrop');
       if (themeEl && !themeEl.hidden) { tracking = false; return; }
+      var tsEl = document.getElementById('tsSheet');
+      if (tsEl && !tsEl.hidden) { tracking = false; return; }
       sx = ev.touches[0].clientX;
       sy = ev.touches[0].clientY;
       st = Date.now();
@@ -2440,6 +3012,11 @@
     maybeSeedFromStore();
     pruneOld();
     renderAll();
+
+    var tsu = $('#tsUrlInput'), tsk = $('#tsKeyInput');
+    if (tsu) tsu.value = S.ts.url || '';
+    if (tsk) tsk.value = S.ts.key || '';
+    if (tsConnected()) tsSetStatus('<b>연결됨</b> · 저장된 연결이 있어요. 오늘 인계 탭의 <b>톡정리에서 불러오기</b>로 최근 카톡을 가져와요.', 'ok');
 
     $('#tourDots').innerHTML = $$('.tour-slide').map(function(){ return '<span class="tour-dot"></span>'; }).join('');
 
