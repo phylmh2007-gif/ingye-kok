@@ -438,6 +438,16 @@
     flex:1; min-width:0; min-height:48px; border:1.5px solid var(--line2); border-radius:13px; background:var(--surface);
     padding:0 12px; font-size:16px; font-weight:700; color:var(--ink);
   }
+  .mic-btn{
+    width:44px; height:44px; border-radius:13px; background:var(--surface2); border:1px solid var(--line2);
+    color:var(--cobalt-text); display:inline-flex; align-items:center; justify-content:center; flex:none; transition:background .15s, color .15s, border-color .15s;
+  }
+  .mic-btn.recording, .mic-hint.recording{
+    background:#FEE2E2 !important; border-color:#EF4444 !important; color:#DC2626 !important;
+    animation:micPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes micPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.04);}}
+  @media (prefers-reduced-motion: reduce){ .mic-btn.recording,.mic-hint.recording{animation:none;} }
   .ghost-add{min-height:44px; display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:700; color:var(--cobalt-text); padding:0 4px;}
   .ghost-add .ic{width:16px; height:16px;}
   .days{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; max-width:430px;}
@@ -630,7 +640,7 @@
       </div>
       <textarea id="splitInput" class="split-input" rows="2" placeholder="예) 식당 걸레 파손, 보수 업체 오전 10시 방문 예정" aria-label="오늘 인계 한 줄 입력" autocomplete="off"></textarea>
       <div class="split-foot">
-        <button type="button" class="mic-hint" id="micHint"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>입력창 탭 → 폰 키보드 마이크</span></button>
+        <button type="button" class="mic-hint" id="micHint" data-mic-target="splitInput" style="background:var(--cobalt-soft); border:1px solid var(--cobalt-border); color:var(--cobalt-text); font-weight:700;"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span id="micHintLabel">마이크로 말하기</span></button>
         <button type="button" class="btn indigo" id="btnSplit"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg><span>자동 나누기</span></button>
       </div>
     </div>
@@ -655,9 +665,10 @@
         <div class="items" data-list="damage"></div>
         <div class="add-row">
           <input type="text" class="add-input" data-add="damage" placeholder="예) 식당 걸레 파손 → 구입 필요" aria-label="파손·수리 항목 입력" autocomplete="off" enterkeyhint="done" maxlength="120">
+          <button type="button" class="mic-btn" data-mic-target="damage" aria-label="파손·수리 마이크로 말하기"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
           <button type="button" class="add-btn" data-addbtn="damage" aria-label="파손·수리에 추가"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
-        <p class="col-hint">직접 입력 · 말하기(키보드 마이크)</p>
+        <p class="col-hint">직접 입력 또는 오른쪽 마이크 눌러 말하기</p>
       </section>
 
       <section class="card col-card cat-check" data-col="check" aria-labelledby="colT2">
@@ -669,9 +680,10 @@
         <div class="items" data-list="check"></div>
         <div class="add-row">
           <input type="text" class="add-input" data-add="check" placeholder="예) 보수 업체 오전 10시 방문 예정" aria-label="다음 교대 확인 항목 입력" autocomplete="off" enterkeyhint="done" maxlength="120">
+          <button type="button" class="mic-btn" data-mic-target="check" aria-label="다음 교대 확인 마이크로 말하기"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
           <button type="button" class="add-btn" data-addbtn="check" aria-label="다음 교대 확인에 추가"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
-        <p class="col-hint">직접 입력 · 말하기(키보드 마이크)</p>
+        <p class="col-hint">직접 입력 또는 오른쪽 마이크 눌러 말하기</p>
       </section>
 
       <section class="card col-card cat-note" data-col="note" aria-labelledby="colT3">
@@ -683,9 +695,10 @@
         <div class="items" data-list="note"></div>
         <div class="add-row">
           <input type="text" class="add-input" data-add="note" placeholder="예) 야간 순찰 2회 완료" aria-label="특이사항 항목 입력" autocomplete="off" enterkeyhint="done" maxlength="120">
+          <button type="button" class="mic-btn" data-mic-target="note" aria-label="특이사항 마이크로 말하기"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
           <button type="button" class="add-btn" data-addbtn="note" aria-label="특이사항에 추가"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
         </div>
-        <p class="col-hint">직접 입력 · 말하기(키보드 마이크)</p>
+        <p class="col-hint">직접 입력 또는 오른쪽 마이크 눌러 말하기</p>
       </section>
 
     </div>
@@ -2476,6 +2489,125 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
       }
     });
   }
+})();
+
+/* ══════════════ Web Speech API 마이크 받아쓰기 ══════════════ */
+(function(){
+  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null;
+  var activeBtn = null;
+  var activeKey = null;
+  var baseVal = '';
+
+  function showMsg(msg){
+    var t = document.getElementById('toast');
+    if (t) {
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(function(){ t.classList.remove('show'); }, 3600);
+    }
+  }
+  function getField(key){
+    if (key === 'splitInput') return document.getElementById('splitInput');
+    return document.querySelector('[data-add="' + key + '"]');
+  }
+  function clearActive(){
+    if (activeBtn) {
+      activeBtn.classList.remove('recording');
+      if (activeBtn.id === 'micHint') {
+        var lbl = document.getElementById('micHintLabel');
+        if (lbl) lbl.textContent = '마이크로 말하기';
+      }
+    }
+    activeBtn = null;
+    activeKey = null;
+  }
+  function stopRec(){
+    if (rec) {
+      try { rec.stop(); } catch(_){}
+    }
+    clearActive();
+  }
+
+  document.addEventListener('click', function(ev){
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-mic-target]') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    var key = btn.getAttribute('data-mic-target');
+    if (activeKey === key && rec) {
+      stopRec();
+      return;
+    }
+    stopRec();
+
+    if (!SpeechRec) {
+      var f0 = getField(key);
+      if (f0) f0.focus();
+      showMsg('이 브라우저는 직접 마이크 인식을 지원하지 않아요. 키보드 마이크 아이콘으로 말씀해 주세요.');
+      return;
+    }
+
+    var field = getField(key);
+    if (!field) return;
+    baseVal = (field.value || '').trim();
+
+    try {
+      rec = new SpeechRec();
+      rec.lang = 'ko-KR';
+      rec.interimResults = true;
+      rec.continuous = (key === 'splitInput');
+    } catch (e) {
+      showMsg('마이크를 열지 못했어요. 브라우저 마이크 권한을 확인해 주세요.');
+      return;
+    }
+
+    activeBtn = btn;
+    activeKey = key;
+    btn.classList.add('recording');
+    if (btn.id === 'micHint') {
+      var lbl = document.getElementById('micHintLabel');
+      if (lbl) lbl.textContent = '듣는 중… (다시 누르면 끝)';
+    }
+
+    rec.onresult = function(event){
+      var finalTxt = '';
+      var interimTxt = '';
+      for (var i = 0; i < event.results.length; i++) {
+        var res = event.results[i];
+        var tr = (res[0] && res[0].transcript) ? res[0].transcript : '';
+        if (res.isFinal) finalTxt += tr;
+        else interimTxt += tr;
+      }
+      var spoken = (finalTxt + interimTxt).trim();
+      var sep = baseVal ? (key === 'splitInput' ? ', ' : ' ') : '';
+      field.value = (baseVal + sep + spoken).trim();
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    rec.onerror = function(event){
+      var err = event && event.error;
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        showMsg('마이크 권한이 차단되어 있어요. 브라우저 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요.');
+      } else if (err === 'no-speech') {
+        showMsg('목소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.');
+      } else if (err !== 'aborted') {
+        showMsg('음성 인식에 문제가 생겼어요. 다시 시도해 주세요.');
+      }
+      clearActive();
+    };
+    rec.onend = function(){
+      clearActive();
+      field.focus();
+    };
+
+    try {
+      rec.start();
+    } catch (e) {
+      clearActive();
+      showMsg('마이크를 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    }
+  }, true);
 })();
 </script>
 </body>
