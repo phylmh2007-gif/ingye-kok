@@ -1,0 +1,25 @@
+{
+  "name": "인계콕",
+  "short_name": "인계콕",
+  "description": "교대 전 10초 인계, 단톡방 복사, 5분 전 알람. 가입 없이 내 기기에만 저장되는 교대·당직 인계장.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F6F8",
+  "theme_color": "#F5F6F8",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
