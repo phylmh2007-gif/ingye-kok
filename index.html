@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="app-version" content="10">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="인계콕">
@@ -469,15 +470,21 @@
   .btn:disabled{opacity:.55; cursor:default;}
   .ts-card{position:relative; transition:border-color .3s, box-shadow .3s;}
   .ts-card.flash{border-color:var(--cobalt-border); box-shadow:0 0 0 4px var(--cobalt-soft);}
-  .ts-head{display:flex; align-items:flex-start; gap:10px;}
+  .ts-title-row{margin:0; font-size:17px; line-height:1.3;}
+  .ts-head{width:100%; min-height:48px; display:flex; align-items:center; gap:10px; text-align:left; padding:0; border-radius:12px;}
   .ts-ic{width:38px; height:38px; border-radius:12px; background:var(--amber-soft); color:var(--amber-text); border:1px solid var(--amber-border); display:grid; place-items:center; flex:none;}
   .ts-ic .ic{width:19px; height:19px;}
   .ts-head-txt{flex:1; min-width:0;}
-  .ts-head-txt h2{font-size:17px; font-weight:800; letter-spacing:-0.03em; line-height:1.3; margin:0;}
-  .ts-head-txt h2 span{font-size:13px; font-weight:700; color:var(--muted); letter-spacing:-0.01em;}
-  .ts-head-txt p{font-size:13.5px; color:var(--ink2); margin:5px 0 0; line-height:1.5; font-weight:500;}
-  .ts-state{background:var(--slate-soft); color:var(--slate-text); border:1px solid var(--slate-border); flex:none; align-self:flex-start; margin-top:2px;}
+  .ts-title{display:block; font-size:17px; font-weight:800; letter-spacing:-0.03em; line-height:1.3; margin:0; color:var(--ink);}
+  .ts-sub{display:block; font-size:12.5px; font-weight:700; color:var(--muted); letter-spacing:-0.01em; line-height:1.35; margin-top:1px;}
+  .ts-state{background:var(--slate-soft); color:var(--slate-text); border:1px solid var(--slate-border); flex:none;}
   .ts-state.on{background:var(--green-soft); color:var(--green-text); border-color:var(--green-border);}
+  .ts-chev{width:28px; height:28px; flex:none; display:grid; place-items:center; color:var(--subtle); transform:rotate(-90deg); transition:transform .22s cubic-bezier(.22,1,.36,1);}
+  .ts-chev .ic{width:19px; height:19px; stroke-width:2.1;}
+  .ts-card.is-collapsed .ts-chev{transform:rotate(90deg);}
+  .ts-card.is-collapsed .ts-sub{display:none;}
+  @media (prefers-reduced-motion: reduce){ .ts-chev{transition:none;} }
+  .ts-desc{font-size:13.5px; color:var(--ink2); margin:8px 0 0; line-height:1.5; font-weight:500;}
   .ts-card .field{margin-top:14px; margin-bottom:0;}
   .ts-card .field-label{display:block;}
   .ts-key-row{display:flex; gap:8px; align-items:stretch;}
@@ -873,32 +880,37 @@
     </div>
 
     <section class="card ts-card" id="talksortCard" aria-labelledby="tsTitle">
-      <div class="ts-head">
-        <span class="ts-ic" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span>
-        <div class="ts-head-txt">
-          <h2 id="tsTitle">톡정리 시트 연결 <span>(내 카톡에서 가져오기)</span></h2>
-          <p>톡정리로 모은 최근 카톡 중 인계에 필요한 말만 골라 오늘 인계 칸으로 옮겨요.</p>
+      <h2 class="ts-title-row">
+        <button type="button" class="ts-head" id="tsToggle" aria-expanded="true" aria-controls="tsBody">
+          <span class="ts-ic" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span>
+          <span class="ts-head-txt">
+            <span class="ts-title" id="tsTitle">톡정리 시트 연결 <span class="ts-sub">(내 카톡에서 가져오기)</span></span>
+          </span>
+          <span class="pill ts-state" id="tsState">미연결</span>
+          <span class="ts-chev" aria-hidden="true"><svg class="ic"><use href="#i-chevr"/></svg></span>
+        </button>
+      </h2>
+      <div class="ts-body" id="tsBody">
+        <p class="ts-desc">톡정리로 모은 최근 카톡 중 인계에 필요한 말만 골라 오늘 인계 칸으로 옮겨요.</p>
+        <div class="field">
+          <label class="field-label" for="tsUrlInput">톡정리 웹 앱 주소</label>
+          <input type="url" id="tsUrlInput" class="text-input ts-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" aria-label="톡정리 웹 앱 주소">
         </div>
-        <span class="pill ts-state" id="tsState">연결 안 됨</span>
-      </div>
-      <div class="field">
-        <label class="field-label" for="tsUrlInput">톡정리 웹 앱 주소</label>
-        <input type="url" id="tsUrlInput" class="text-input ts-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" aria-label="톡정리 웹 앱 주소">
-      </div>
-      <div class="field">
-        <label class="field-label" for="tsKeyInput">연결 키</label>
-        <div class="ts-key-row">
-          <input type="password" id="tsKeyInput" class="text-input ts-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="톡정리 시트에 넣은 연결 키" aria-label="연결 키">
-          <button type="button" class="btn sm outline ts-eye" id="btnTsKeyToggle" aria-label="연결 키 보기" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span id="tsKeyToggleLabel">보기</span></button>
+        <div class="field">
+          <label class="field-label" for="tsKeyInput">연결 키</label>
+          <div class="ts-key-row">
+            <input type="password" id="tsKeyInput" class="text-input ts-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="톡정리 시트에 넣은 연결 키" aria-label="연결 키">
+            <button type="button" class="btn sm outline ts-eye" id="btnTsKeyToggle" aria-label="연결 키 보기" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span id="tsKeyToggleLabel">보기</span></button>
+          </div>
         </div>
+        <div class="ts-status" id="tsStatus" role="status" aria-live="polite">아직 연결되지 않았어요. 주소와 연결 키를 넣고 <b>연결 테스트</b> → <b>저장</b> 순서로 누르면 돼요.</div>
+        <div class="ts-actions">
+          <button type="button" class="btn cobalt" id="btnTsTest"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>연결 테스트</span></button>
+          <button type="button" class="btn outline" id="btnTsSave"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>저장</span></button>
+        </div>
+        <button type="button" class="btn outline block ts-disconnect" id="btnTsClear" hidden>연결 해제</button>
+        <p class="tiny ts-note">주소와 연결 키는 이 기기 브라우저에만 저장돼요 · 다른 곳으로 보내지 않아요</p>
       </div>
-      <div class="ts-status" id="tsStatus" role="status" aria-live="polite">아직 연결되지 않았어요. 주소와 연결 키를 넣고 <b>연결 테스트</b> → <b>저장</b> 순서로 누르면 돼요.</div>
-      <div class="ts-actions">
-        <button type="button" class="btn cobalt" id="btnTsTest"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>연결 테스트</span></button>
-        <button type="button" class="btn outline" id="btnTsSave"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>저장</span></button>
-      </div>
-      <button type="button" class="btn outline block ts-disconnect" id="btnTsClear" hidden>연결 해제</button>
-      <p class="tiny ts-note">주소와 연결 키는 이 기기 브라우저에만 저장돼요 · 다른 곳으로 보내지 않아요</p>
     </section>
 
     <section class="card alarm-card" id="alarmCard" aria-labelledby="alarmTitle">
@@ -2206,8 +2218,23 @@
   var tsJsonpSeq = 0;
   var tsCandidates = [];
   var tsSel = {};
+  var tsOpen = true;
 
   function tsConnected(){ return !!(S.ts && S.ts.url && S.ts.key); }
+
+  function tsApplyOpen(){
+    var card = $('#talksortCard');
+    var btn = $('#tsToggle');
+    var body = $('#tsBody');
+    if (card) card.classList.toggle('is-collapsed', !tsOpen);
+    if (btn) btn.setAttribute('aria-expanded', tsOpen ? 'true' : 'false');
+    if (body) body.hidden = !tsOpen;
+  }
+  function tsSetOpen(open){
+    tsOpen = !!open;
+    tsApplyOpen();
+  }
+  function tsToggleOpen(){ tsSetOpen(!tsOpen); }
   function tsErr(msg){ var e = new Error(msg); e.isTsErr = true; return e; }
 
   function tsCheckUrl(u){
@@ -2362,11 +2389,12 @@
   function renderTsState(){
     var on = tsConnected();
     var pill = $('#tsState');
-    if (pill) { pill.textContent = on ? '연결됨' : '연결 안 됨'; pill.classList.toggle('on', on); }
+    if (pill) { pill.textContent = on ? '연결됨' : '미연결'; pill.classList.toggle('on', on); }
     var clr = $('#btnTsClear');
     if (clr) clr.hidden = !on;
     var sub = $('#tsPullSub');
     if (sub) sub.textContent = on ? '연결됨 · 최근 카톡에서 인계거리 찾기' : '먼저 톡정리 시트를 연결해 주세요';
+    tsApplyOpen();
   }
 
   function tsToggleKey(){
@@ -2424,7 +2452,8 @@
     safeSet(KEYS.tsKey, v.key);
     renderTsState();
     tsSetStatus('저장됐어요. 오늘 인계 탭의 <b>톡정리에서 불러오기</b>를 누르면 최근 카톡을 가져와요.', 'ok');
-    toast('톡정리 시트 연결을 저장했어요');
+    tsSetOpen(false);
+    toast('톡정리 시트 연결을 저장하고 카드를 접었어요');
   }
 
   function tsClear(){
@@ -2436,6 +2465,7 @@
     if (k) k.value = '';
     renderTsState();
     tsSetStatus('연결을 해제했어요. 이 기기에 저장된 주소와 연결 키를 지웠어요.', '');
+    tsSetOpen(true);
     toast('톡정리 시트 연결을 해제했어요');
   }
 
@@ -2553,6 +2583,7 @@
   function tsPull(){
     if (!tsConnected()) {
       setTab('int', '#talksortCard');
+      tsSetOpen(true);
       toast('톡정리 시트를 먼저 연결해 주세요');
       setTimeout(function(){
         var card = $('#talksortCard');
@@ -2742,6 +2773,7 @@
     el = closestAttr(t, 'data-ts-toggle');
     if (el) { tsToggleCand(el.getAttribute('data-ts-toggle')); return; }
 
+    if (tid === 'tsToggle') { tsToggleOpen(); return; }
     if (tid === 'btnTsKeyToggle') { tsToggleKey(); return; }
     if (tid === 'btnTsTest') { tsTest(); return; }
     if (tid === 'btnTsSave') { tsSave(); return; }
@@ -3008,6 +3040,7 @@
 
   function init(){
     load();
+    tsOpen = !tsConnected();
     applyTheme(safeGet(THEME_KEY) || 'pure');
     maybeSeedFromStore();
     pruneOld();
