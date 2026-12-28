@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="app-version" content="11">
+<meta name="app-version" content="12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="인계콕">
@@ -1836,12 +1836,13 @@
     return out;
   }
 
-  function autoSplit(){
+  // 통합 입력칸에 적힌 글을 세 칸으로 나눠 담고 입력칸을 비운다(자동 나누기·단톡방 복사에서 함께 쓴다).
+  function splitDraft(opts){
     var input = $('#splitInput');
-    var raw = input.value.trim();
-    if (!raw) { toast('먼저 말하거나 붙여넣어 주세요'); input.focus(); return; }
+    var raw = String(input.value || '').trim();
+    if (!raw) return null;
     var chunks = chunkText(raw);
-    if (!chunks.length) { toast('나눌 내용이 없어요'); return; }
+    if (!chunks.length) return null;
     var cnt = { damage: 0, check: 0, note: 0 };
     chunks.forEach(function(txt){
       var cat = classify(txt);
@@ -1856,12 +1857,22 @@
     pill.textContent = '① ' + cnt.damage + ' · ② ' + cnt.check + ' · ③ ' + cnt.note;
     afterChange();
     flashCols(cnt);
-    var target = cnt.damage ? 'damage' : (cnt.check ? 'check' : 'note');
-    if (window.innerWidth < 860) {
-      var sec = document.querySelector('[data-col="' + target + '"]');
-      if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (opts && opts.scroll) {
+      var target = cnt.damage ? 'damage' : (cnt.check ? 'check' : 'note');
+      if (window.innerWidth < 860) {
+        var sec = document.querySelector('[data-col="' + target + '"]');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
-    toast(chunks.length + '개로 나눠 세 칸에 넣었어요');
+    return { count: chunks.length, cnt: cnt };
+  }
+
+  function autoSplit(){
+    var input = $('#splitInput');
+    if (!String(input.value || '').trim()) { toast('먼저 말하거나 붙여넣어 주세요'); input.focus(); return; }
+    var res = splitDraft({ scroll: true });
+    if (!res) { toast('나눌 내용이 없어요'); return; }
+    toast(res.count + '개로 나눠 세 칸에 넣었어요');
   }
 
   function saveDraft(){
@@ -2142,20 +2153,25 @@
     if (legacyCopy(text)) { done(); return; }
     openCopyModal(text);
   }
-  function openCopyModal(text){
+  function openCopyModalVisual(text){
     $('#copyModalText').value = text;
     $('#copyModal').hidden = false;
-    document.body.classList.add('no-scroll');
+    syncNoScroll();
     setTimeout(function(){
       var ta = $('#copyModalText');
       ta.focus();
       try { ta.select(); } catch (e) {}
     }, 60);
   }
-  function closeCopyModal(){
+  function closeCopyModalVisual(){
     $('#copyModal').hidden = true;
-    if ($('#tour').hidden) document.body.classList.remove('no-scroll');
+    syncNoScroll();
   }
+  function openCopyModal(text){
+    if (overlayOpen('copyModal')) { openCopyModalVisual(text); return; }
+    openOverlay('copyModal', function(){ openCopyModalVisual(text); });
+  }
+  function closeCopyModal(){ closeOverlay('copyModal', closeCopyModalVisual); }
   function downloadFile(filename, content, mime){
     try {
       var blob = new Blob([content], { type: mime });
@@ -2179,11 +2195,15 @@
   }
 
   function onCopyChat(){
+    // 입력칸에 글이 남아 있으면 자동 나누기를 먼저 거쳐 세 칸에 담고 그대로 복사한다.
+    var split = splitDraft({ scroll: false });
     if (!hasAnyContent()) {
       toast('아직 적은 내용이 없어요. 한 줄 적거나 \'이상 없음\'으로 마감해 보세요.');
       return;
     }
-    copySmart(buildHandoverText(), '복사했어요. 단톡방에 붙여넣어 보세요.');
+    copySmart(buildHandoverText(), split
+      ? '입력한 내용을 자동 정리해서 복사했어요. 단톡방에 붙여넣어 보세요.'
+      : '복사했어요. 단톡방에 붙여넣어 보세요.');
   }
   function onCopyPickle(){
     copySmart(buildPickleText(), '복사했어요. 피클 채팅에 붙여넣어 보세요.');
@@ -2527,21 +2547,27 @@
     tsUpdateAddBtn();
   }
 
+  function tsOpenSheetVisual(){
+    tsRenderSheet();
+    var sh = $('#tsSheet');
+    if (sh) sh.hidden = false;
+    syncNoScroll();
+  }
+
   function tsOpenSheet(cands){
     tsCandidates = cands || [];
     tsSel = {};
     tsCandidates.forEach(function(c){ tsSel[c.id] = true; });
-    tsRenderSheet();
-    var sh = $('#tsSheet');
-    if (sh) sh.hidden = false;
-    document.body.classList.add('no-scroll');
+    openOverlay('tsSheet', tsOpenSheetVisual);
   }
 
-  function tsCloseSheet(){
+  function tsCloseSheetVisual(){
     var sh = $('#tsSheet');
     if (sh) sh.hidden = true;
-    if ($('#tour').hidden && $('#copyModal').hidden && $('#themeBackdrop').hidden) document.body.classList.remove('no-scroll');
+    syncNoScroll();
   }
+
+  function tsCloseSheet(){ closeOverlay('tsSheet', tsCloseSheetVisual); }
 
   function tsToggleCand(id){
     if (!id || !Object.prototype.hasOwnProperty.call(tsSel, id)) return;
@@ -2583,7 +2609,7 @@
 
   function tsPull(){
     if (!tsConnected()) {
-      setTab('int', '#talksortCard');
+      goTab('int', '#talksortCard');
       tsSetOpen(true);
       toast('톡정리 시트를 먼저 연결해 주세요');
       setTimeout(function(){
@@ -2633,6 +2659,113 @@
     toast(picked.length + '개를 오늘 인계에 담았어요');
   }
 
+  /* ══════════════ 폰 뒤로가기(history) 내비게이션 ══════════════
+     · 오버레이/모달(사용법·복사 안내·톡정리 시트·테마)을 열면 history에 한 칸을 쌓는다.
+     · AI·알람 연동 탭으로 갈 때도 history에 한 칸을 쌓는다.
+     · 폰 뒤로가기(popstate)는 현재 history 상태에 화면을 맞춘다: 오버레이가 남아 있으면 닫고,
+       연동 탭이면 오늘 인계로 돌아가고, 더 되돌릴 것이 없으면 기본 동작(앱 종료 등)에 맡긴다. */
+  var OVERLAY_EL = { tour: 'tour', copyModal: 'copyModal', tsSheet: 'tsSheet', theme: 'themeBackdrop' };
+  var NAV = { seq: 0, overlayTok: {}, overlays: [] };
+
+  function overlayEl(id){ return document.getElementById(OVERLAY_EL[id] || id); }
+  function overlayOpen(id){ var el = overlayEl(id); return !!(el && !el.hidden); }
+  function syncNoScroll(){
+    var any = false;
+    Object.keys(OVERLAY_EL).forEach(function(id){ if (overlayOpen(id)) any = true; });
+    document.body.classList.toggle('no-scroll', any);
+  }
+  function navState(){
+    var s = null;
+    try { s = history.state; } catch (e) { s = null; }
+    return (s && typeof s === 'object' && s.ingye === 1) ? s : null;
+  }
+  function initNavBase(tab){
+    try {
+      history.replaceState({ ingye: 1, tab: tab === 'int' ? 'int' : 'today', ov: null, tok: 'base-' + Date.now().toString(36) }, '', location.href);
+    } catch (e) {}
+  }
+  function pushNav(entry){
+    var st = {
+      ingye: 1,
+      tab: entry.tab === 'int' ? 'int' : 'today',
+      ov: entry.ov || null,
+      tok: 'n' + (++NAV.seq) + '-' + Date.now().toString(36)
+    };
+    try { history.pushState(st, '', location.href); } catch (e) {}
+    return st;
+  }
+  function rememberOverlay(id){
+    NAV.overlays = NAV.overlays.filter(function(x){ return x !== id; });
+    NAV.overlays.push(id);
+  }
+  function forgetOverlay(id){
+    NAV.overlays = NAV.overlays.filter(function(x){ return x !== id; });
+    NAV.overlayTok[id] = null;
+  }
+  function openOverlay(id, openVisual){
+    if (!OVERLAY_EL[id] || overlayOpen(id)) return;
+    openVisual();
+    rememberOverlay(id);
+    var st = pushNav({ tab: _curTab, ov: id });
+    NAV.overlayTok[id] = st.tok;
+  }
+  // 화면의 닫기 버튼·건너뛰기·배경 탭·ESC: 먼저 화면을 닫고, 이 오버레이가 쌓아 둔 history 칸이면 한 칸 되돌린다.
+  function closeOverlay(id, closeVisual){
+    if (!overlayOpen(id)) { forgetOverlay(id); return; }
+    closeVisual();
+    var tok = NAV.overlayTok[id];
+    forgetOverlay(id);
+    var st = navState();
+    if (tok && st && st.tok === tok) { try { history.back(); } catch (e) {} }
+  }
+  function closeOverlayVisual(id){
+    if (id === 'tour') closeTourVisual();
+    else if (id === 'copyModal') closeCopyModalVisual();
+    else if (id === 'tsSheet') tsCloseSheetVisual();
+    else if (id === 'theme') closeThemeSheetVisual();
+    forgetOverlay(id);
+  }
+  function openOverlayVisual(id){
+    if (id === 'tour') openTourVisual();
+    else if (id === 'copyModal') openCopyModalVisual($('#copyModalText').value || '');
+    else if (id === 'tsSheet') { if (tsCandidates.length) tsOpenSheetVisual(); }
+    else if (id === 'theme') openThemeSheetVisual();
+    rememberOverlay(id);
+  }
+  // history 상태 하나에 화면을 맞춘다(뒤로/앞으로 가기·popstate 전용, history는 건드리지 않는다).
+  function syncFromHistory(st){
+    var wantTab = (st && st.tab === 'int') ? 'int' : 'today';
+    var wantOv = (st && st.ov && OVERLAY_EL[st.ov]) ? st.ov : null;
+    if (wantOv) {
+      NAV.overlays.slice().forEach(function(id){ if (id !== wantOv) closeOverlayVisual(id); });
+      if (!overlayOpen(wantOv)) openOverlayVisual(wantOv);
+      rememberOverlay(wantOv);
+      if (st.tok) NAV.overlayTok[wantOv] = st.tok;
+    } else {
+      NAV.overlays.slice().reverse().forEach(function(id){ closeOverlayVisual(id); });
+    }
+    if (_curTab !== wantTab) setTab(wantTab);
+  }
+  window.addEventListener('popstate', function(ev){
+    var raw = ev.state;
+    var st = (raw && typeof raw === 'object' && raw.ingye === 1) ? raw : null;
+    syncFromHistory(st);
+  });
+  // 사용자가 탭을 직접 옮길 때(탭 버튼·바로가기 버튼·스와이프)만 history에 쌓는다.
+  function goTab(tab, scrollTo){
+    var next = tab === 'int' ? 'int' : 'today';
+    if (next === _curTab) { setTab(next, scrollTo); return; }
+    var st = navState();
+    if (next === 'int') {
+      if (!(st && st.tab === 'int' && !st.ov)) pushNav({ tab: 'int', ov: null });
+      setTab('int', scrollTo);
+    } else {
+      var fromIntEntry = !!(st && st.tab === 'int' && !st.ov);
+      setTab('today', scrollTo);
+      if (fromIntEntry) { try { history.back(); } catch (e) {} }
+    }
+  }
+
   /* ══════════════ tab / tour ══════════════ */
   var _curTab = 'today';
   function setTab(tab, scrollTo){
@@ -2676,18 +2809,20 @@
     var card = $('.tour-card');
     if (card) card.scrollTop = 0;
   }
-  function openTour(){
+  function openTourVisual(){
     tourIdx = 0;
     showSlide();
     $('#tour').hidden = false;
-    document.body.classList.add('no-scroll');
+    syncNoScroll();
     $('#tourNext').focus();
   }
-  function closeTour(){
+  function closeTourVisual(){
     $('#tour').hidden = true;
-    if ($('#copyModal').hidden) document.body.classList.remove('no-scroll');
+    syncNoScroll();
     safeSet(KEYS.onboarded, '1');
   }
+  function openTour(){ openOverlay('tour', openTourVisual); }
+  function closeTour(){ closeOverlay('tour', closeTourVisual); }
   function tourNext(){
     var total = $$('.tour-slide').length;
     if (tourIdx >= total - 1) { closeTour(); return; }
@@ -2725,7 +2860,7 @@
     var tid = (idEl && idEl !== document && idEl.id) ? idEl.id : '';
 
     el = closestAttr(t, 'data-tab-btn');
-    if (el) { setTab(el.getAttribute('data-tab-btn')); return; }
+    if (el) { goTab(el.getAttribute('data-tab-btn')); return; }
 
     el = closestAttr(t, 'data-tour-skip');
     if (el) { closeTour(); return; }
@@ -2786,7 +2921,7 @@
 
     if (tid === 'btnHelp') { openTour(); return; }
     if (tid === 'btnTheme') { openThemeSheet(); return; }
-    if (tid === 'btnCloseTheme' || tid === 'themeBackdrop') { closeThemeSheet(); return; }
+    if (tid === 'btnCloseTheme' || tid === 'themeBackdrop' || (ev.target && ev.target.id === 'themeBackdrop')) { closeThemeSheet(); return; }
     el = closestAttr(t, 'data-theme-pick');
     if (el) { setTheme(el.getAttribute('data-theme-pick')); return; }
     if (tid === 'btnSplit') { autoSplit(); return; }
@@ -2802,9 +2937,9 @@
     if (tid === 'btnExample') { fillExample(); return; }
     if (tid === 'btnChecksEdit') { checksEditing = !checksEditing; renderChecks(); return; }
     if (tid === 'btnAddCheck') { addCheck(); return; }
-    if (tid === 'alarmBar') { setTab('int', '#alarmCard'); return; }
+    if (tid === 'alarmBar') { goTab('int', '#alarmCard'); return; }
     if (tid === 'btnCopyChat') { onCopyChat(); return; }
-    if (tid === 'btnGoInt') { setTab('int'); return; }
+    if (tid === 'btnGoInt') { goTab('int'); return; }
     if (tid === 'btnCopyPickle') { onCopyPickle(); return; }
     if (tid === 'btnCopyPrompt') { onCopyPrompt(); return; }
     if (tid === 'btnCopyPreview') { onCopyPreview(); return; }
@@ -2938,6 +3073,7 @@
       if (!$('#tsSheet').hidden) { tsCloseSheet(); return; }
       if (!$('#copyModal').hidden) { closeCopyModal(); return; }
       if (!$('#tour').hidden) { closeTour(); return; }
+      if (!$('#themeBackdrop').hidden) { closeThemeSheet(); return; }
       if (labelEditing) { cancelLabelEdit(); return; }
     }
     if (ev.key !== 'Enter' || !t || !t.getAttribute) return;
@@ -2986,9 +3122,9 @@
       if (Math.abs(dx) < 56) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.4) return;
       if (dx < 0 && _curTab === 'today') {
-        setTab('int');
+        goTab('int');
       } else if (dx > 0 && _curTab === 'int') {
-        setTab('today');
+        goTab('today');
       }
     }, { passive: true });
   })();
@@ -3024,20 +3160,23 @@
     toast((tObj ? tObj.name : '배경') + ' 색으로 바꿨어요.');
   }
 
-  function openThemeSheet(){
+  function openThemeSheetVisual(){
     var bd = document.getElementById('themeBackdrop');
     if (!bd) return;
     bd.hidden = false;
-    document.body.classList.add('no-scroll');
+    syncNoScroll();
     applyTheme(safeGet(THEME_KEY) || 'pure');
   }
 
-  function closeThemeSheet(){
+  function closeThemeSheetVisual(){
     var bd = document.getElementById('themeBackdrop');
-    if (!bd) return;
-    bd.hidden = true;
-    document.body.classList.remove('no-scroll');
+    if (bd) bd.hidden = true;
+    syncNoScroll();
   }
+
+  function openThemeSheet(){ openOverlay('theme', openThemeSheetVisual); }
+
+  function closeThemeSheet(){ closeOverlay('theme', closeThemeSheetVisual); }
 
   function init(){
     load();
@@ -3056,6 +3195,7 @@
 
     var tab = 'today';
     try { var st = sessionStorage.getItem('ingye.tab'); if (st === 'int') tab = 'int'; } catch (e) {}
+    initNavBase(tab);
     setTab(tab);
 
     restoreDraft();
@@ -3068,7 +3208,6 @@
 
   init();
 })();
-</script>
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
