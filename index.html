@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="app-version" content="13">
+<meta name="app-version" content="14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="인계콕">
@@ -1075,7 +1075,7 @@
         </svg>
       </div>
       <h2 id="tourTitle3">단톡방 복사, AI·알람까지</h2>
-      <p><b>단톡방 복사</b>는 내가 적은 내용만 깔끔하게 복사해요. 날짜·고정 확인까지 든 전체 양식이 필요하면 복사 버튼 위 <b>전체 양식으로 복사</b>를 켜면 돼요. 피클·다른 AI에 붙여넣을 <b>지시문 복사</b>와 휴대폰 캘린더 <b>5분 전 알람 파일</b>도 받아요. 적은 내용은 이 기기 안에만 저장돼요.</p>
+      <p><b>단톡방 복사</b>는 내가 적은 내용만 깔끔하게 복사하고, 올린 항목은 목록에서 비워 다시 나오지 않아요. 날짜·고정 확인까지 든 전체 양식이 필요하면 복사 버튼 위 <b>전체 양식으로 복사</b>를 켜면 돼요. 피클·다른 AI에 붙여넣을 <b>지시문 복사</b>와 휴대폰 캘린더 <b>5분 전 알람 파일</b>도 받아요. 적은 내용은 이 기기 안에만 저장돼요.</p>
     </div>
 
     <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
@@ -1087,9 +1087,10 @@
 <div class="overlay" id="copyModal" hidden role="dialog" aria-modal="true" aria-labelledby="copyModalTitle">
   <div class="modal-card">
     <h2 id="copyModalTitle">아래 내용을 복사해 주세요</h2>
-    <p>자동 복사가 막혔어요. 아래 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요.</p>
+    <p>자동 복사가 막혔어요. <b>복사하기</b>를 누르거나, 아래 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요.</p>
     <textarea id="copyModalText" readonly rows="8" aria-label="복사할 내용"></textarea>
-    <button type="button" class="btn cobalt block" id="copyModalClose">닫기</button>
+    <button type="button" class="btn cobalt block" id="copyModalCopy">복사하기</button>
+    <button type="button" class="btn outline block" id="copyModalClose">닫기</button>
   </div>
 </div>
 
@@ -1252,9 +1253,12 @@
   function todayItems(){ return itemsOf(todayKey()); }
   function carryItems(){
     var t = todayKey();
-    return S.items.filter(function(i){ return i.date < t && i.status === 'open'; })
+    // 단톡방에 한 번 올린(copiedAt) 항목과 완료한 항목은 이월에도 다시 나오지 않는다.
+    return S.items.filter(function(i){ return i.date < t && i.status === 'open' && !i.copiedAt; })
       .sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0)); });
   }
+  // 단톡방 복사(깔끔 모드)에 들어가는 항목: 아직 안 올렸고(copiedAt 없음) 완료하지 않은(status open) 것만.
+  function isCopyableItem(i){ return !!i && i.status === 'open' && !i.copiedAt; }
   function findItem(id){
     for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i];
     return null;
@@ -1372,7 +1376,7 @@
       seen[k] = 1;
       out.push(t);
     }
-    var items = todayItems();
+    var items = todayItems().filter(isCopyableItem);
     CATS.forEach(function(cat){
       items.forEach(function(i){ if (i.cat === cat.key) push(i.text); });
     });
@@ -2070,7 +2074,7 @@
   function pruneOld(){
     var cutDone = shiftDay(todayKey(), -45);
     var before = S.items.length;
-    S.items = S.items.filter(function(i){ return i.date >= cutDone || i.status === 'open'; });
+    S.items = S.items.filter(function(i){ return !i.copiedAt && (i.date >= cutDone || i.status === 'open'); });
     if (S.items.length !== before) saveItems();
     var cutCd = shiftDay(todayKey(), -14);
     var changed = false;
@@ -2207,11 +2211,18 @@
     document.body.removeChild(ta);
     return ok;
   }
-  function copySmart(text, okMsg){
+  // v14: 복사가 실제로 성공했을 때만 onSuccess(복사한 항목 비우기)를 부른다.
+  // 자동 복사가 막혀 직접 복사 창(#copyModal)이 열리면, 그 안에서 실제로 복사했을 때만 비운다.
+  var copyModalCtx = null;
+  function copySmart(text, okMsg, onSuccess){
     if (!text) { toast('복사할 내용이 없어요'); return; }
-    function done(){ toast(okMsg || '복사했어요. 붙여넣어 보세요.'); }
-    if (legacyCopy(text)) { done(); return; }
+    if (legacyCopy(text)) { finishCopySuccess(okMsg, onSuccess); return; }
+    copyModalCtx = { okMsg: okMsg || '', onSuccess: onSuccess || null };
     openCopyModal(text);
+  }
+  function finishCopySuccess(okMsg, onSuccess){
+    if (onSuccess) { onSuccess(); return; }
+    toast(okMsg || '복사했어요. 붙여넣어 보세요.');
   }
   function openCopyModalVisual(text){
     $('#copyModalText').value = text;
@@ -2225,6 +2236,7 @@
   }
   function closeCopyModalVisual(){
     $('#copyModal').hidden = true;
+    copyModalCtx = null;
     syncNoScroll();
   }
   function openCopyModal(text){
@@ -2232,6 +2244,22 @@
     openOverlay('copyModal', function(){ openCopyModalVisual(text); });
   }
   function closeCopyModal(){ closeOverlay('copyModal', closeCopyModalVisual); }
+  // 직접 복사 창에서 복사가 끝났을 때: 창을 닫고, 성공 뒤 처리를 이어서 한다.
+  function finishManualCopyModal(){
+    var ctx = copyModalCtx;
+    closeCopyModal();
+    finishCopySuccess(ctx ? ctx.okMsg : '', ctx ? ctx.onSuccess : null);
+  }
+  function copyModalDoCopy(){
+    var ta = $('#copyModalText');
+    var text = ta ? ta.value : '';
+    if (!text) { closeCopyModal(); return; }
+    if (!legacyCopy(text)) {
+      toast('자동 복사가 아직 막혀 있어요. 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요.');
+      return;
+    }
+    finishManualCopyModal();
+  }
   function downloadFile(filename, content, mime){
     try {
       var blob = new Blob([content], { type: mime });
@@ -2268,6 +2296,45 @@
     toast(S.copyFull ? '전체 양식으로 복사해요. 날짜·고정 확인·3칸 제목까지 들어가요.' : '이제 적은 내용만 깔끔하게 복사해요.');
   }
 
+  // 깔끔 복사로 단톡방에 올릴 항목들의 id (오늘 것 + 이월 것 중 아직 안 올렸고 완료하지 않은 것).
+  function cleanCopyIds(){
+    var ids = {};
+    todayItems().forEach(function(i){
+      if (isCopyableItem(i) && cleanItemLine(i.text)) ids[i.id] = 1;
+    });
+    carryItems().forEach(function(i){ if (cleanItemLine(i.text)) ids[i.id] = 1; });
+    return ids;
+  }
+  // 복사가 끝난 항목을 목록에서 비운다. 한 번 올린 항목은 다음 복사·내일 이월에 다시 나오지 않는다.
+  // 토스트의 '되돌리기'로 방금 비운 항목만 원래 자리·순서대로 돌려놓을 수 있다.
+  function takeCopiedItems(ids, baseMsg, didSplit){
+    var snap = [], now = Date.now();
+    for (var i = S.items.length - 1; i >= 0; i--) {
+      var it = S.items[i];
+      if (!ids[it.id]) continue;
+      it.copiedAt = now;
+      it.status = 'done';
+      snap.push({ idx: i, item: it, status: 'open' });
+      S.items.splice(i, 1);
+    }
+    snap.reverse();
+    if (!snap.length) { toast(baseMsg); return; }
+    saveItems();
+    var pill = $('#splitPill');
+    if (pill) pill.hidden = true;
+    afterChange();
+    var n = snap.length;
+    toast((didSplit ? '정리해서 복사했어요. ' : '복사했어요. ') + '올린 ' + n + '건은 비웠어요.', { action: '되돌리기', onAction: function(){
+      snap.forEach(function(r){
+        delete r.item.copiedAt;
+        r.item.status = r.status;
+        S.items.splice(Math.min(r.idx, S.items.length), 0, r.item);
+      });
+      saveItems();
+      afterChange();
+      toast('되돌렸어요. 다시 단톡방 복사할 수 있어요.');
+    }});
+  }
   function onCopyChat(){
     // 입력칸에 글이 남아 있으면 자동 나누기를 먼저 거쳐 세 칸에 담고 그대로 복사한다.
     var split = splitDraft({ scroll: false });
@@ -2276,9 +2343,17 @@
       toast('아직 적은 내용이 없어요. 한 줄 적거나 \'이상 없음\'으로 마감해 보세요.');
       return;
     }
-    copySmart(text, split
+    var baseMsg = split
       ? '입력한 내용을 자동 정리해서 복사했어요. 단톡방에 붙여넣어 보세요.'
-      : '복사했어요. 단톡방에 붙여넣어 보세요.');
+      : '복사했어요. 단톡방에 붙여넣어 보세요.';
+    if (S.copyFull) {
+      // 전체 양식은 체크박스·날짜·고정 확인까지 든 확인용 양식이라 복사해도 목록을 비우지 않는다.
+      copySmart(text, baseMsg);
+      return;
+    }
+    // 기본 깔끔 복사: 복사가 실제로 되면 올린 항목을 목록에서 비운다.
+    var ids = cleanCopyIds();
+    copySmart(text, baseMsg, function(){ takeCopiedItems(ids, baseMsg, !!split); });
   }
   function onCopyPickle(){
     copySmart(buildPickleText(), '복사했어요. 피클 채팅에 붙여넣어 보세요.');
@@ -3027,6 +3102,7 @@
     if (tid === 'btnLabelSave') { saveLabelEdit(); return; }
     if (tid === 'btnLabelCancel') { cancelLabelEdit(); return; }
     if (tid === 'tourNext') { tourNext(); return; }
+    if (tid === 'copyModalCopy') { copyModalDoCopy(); return; }
     if (tid === 'copyModalClose') { closeCopyModal(); return; }
 
     el = closestAttr(t, 'data-time-ampm');
@@ -3163,6 +3239,20 @@
     if (ev.target && ev.target.id === 'copyModalText') {
       try { ev.target.select(); } catch (e) {}
     }
+  });
+
+  // 직접 복사 창에서 내용을 길게 눌러 전체를 복사한 경우에도 복사가 끝난 것으로 본다(부분 복사는 비우지 않음).
+  document.addEventListener('copy', function(ev){
+    if (!overlayOpen('copyModal') || !copyModalCtx) return;
+    var t = ev.target;
+    if (!t || t.id !== 'copyModalText') return;
+    var sel = '';
+    try { sel = String(t.value || '').substring(t.selectionStart, t.selectionEnd); } catch (e) { sel = ''; }
+    if (!sel || sel !== String(t.value || '')) return;
+    var ctx = copyModalCtx;
+    setTimeout(function(){
+      if (overlayOpen('copyModal') && copyModalCtx === ctx) finishManualCopyModal();
+    }, 30);
   });
 
   window.addEventListener('resize', function(){ growAll(); });
