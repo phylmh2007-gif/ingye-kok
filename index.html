@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="app-version" content="15.3">
+<meta name="app-version" content="15.4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -453,7 +453,7 @@
       <span>복사하고 카톡 열기</span>
     </a>
     <button type="button" class="copy-only" id="btnCopyOnly">글자만 복사</button>
-    <div class="ver" id="appVersion" aria-label="앱 버전">v15.3</div>
+    <div class="ver" id="appVersion" aria-label="앱 버전">v15.4</div>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden>
       <span id="toastMsg"></span>
       <button type="button" class="toast-act" id="toastAct" hidden>되돌리기</button>
@@ -1196,12 +1196,14 @@
   speech = (function(){
     var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     var RESTART_DELAY = 160;   // 무음·자동 종료(onend) 뒤 다시 듣기까지 기다리는 시간(ms)
-    var STOP_FALLBACK = 900;   // 중지 탭 뒤 onend가 오지 않으면 바로 마무리하는 시간(ms)
+    var STOP_FALLBACK = 1800;  // 중지 탭 뒤 마지막 final·onend를 기다리는 시간(ms) — 안드로이드 크롬은 최대 1.8초 늦게 온다
     var MAX_ERRORS = 3;        // no-speech 말고 다른 일시 오류가 이어질 때 멈추는 횟수
     var FATAL_ERRORS = {
       'not-allowed': '마이크 권한이 차단되어 있어요. 브라우저 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요.',
       'service-not-allowed': '마이크 권한이 차단되어 있어요. 브라우저 설정에서 마이크를 허용해 주세요.',
-      'audio-capture': '마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.'
+      'network': '음성 인식에 인터넷 연결이 필요해요. 연결을 확인한 뒤 마이크를 다시 눌러 주세요.',
+      'audio-capture': '마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.',
+      'language-not-supported': '이 기기는 한국어 음성 인식을 지원하지 않아요.'
     };
     var active = null;
 

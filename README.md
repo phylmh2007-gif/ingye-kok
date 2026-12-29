@@ -76,6 +76,7 @@
 
 ## 버전
 
+- **v15.4** — 음성 인식 안정성 보강: 중지 뒤 마지막 final·`onend` 대기 `STOP_FALLBACK` 900→1800ms, `network`·`language-not-supported`를 치명 오류에 추가해 즉시 안내 후 중단(세션 신원 가드·`continuous=false`·150~180ms 자동 재시작은 유지). 캐시 이름 `ingye-kok-v15-4`, 화면 아래 `v15.4`.
 - **v15.3** — 인계 알림에 `월·화·수·목·금·토·일` 요일 선택 토글 7개를 추가함. `매일`·`평일만`·`오늘 한 번만` 칩과 연동되고, 직접 고른 요일 조합이면 `매주 월·수·금 …` 미리보기 + `.ics` `RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR`(고른 요일만) + 가장 가까운 선택 요일 `DTSTART` + 파일명 `인계콕_알림_1750_월수금.ics`로 저장함. 저장값 `ingye.v15.alarm`은 `{"time","repeat":"days","days":["MO","WE","FR"]}` 형태이며 예전 `daily`/`weekday`/`once` 저장값도 그대로 복원됨(캐시 이름 `ingye-kok-v15-3`).
 - **v15.2** — 안드로이드 크롬·PWA에서 `복사하고 카톡 열기`가 카카오톡을 실제로 열도록 링크를 `intent://launch#Intent;scheme=kakaotalk;package=com.kakao.talk;S.browser_fallback_url=…;end` 로 바꿈(실패 시 인계콕으로 안전 복귀). 아이폰 등은 `kakaotalk://launch`. 화면 아래 `글자만 복사` 버튼 밑에 작은 `v15.2` 표시를 넣어 새 버전이 받아졌는지 눈으로 확인할 수 있게 함(캐시 이름 `ingye-kok-v15-2`).
 - **v15.1** — `복사하고 카톡 열기`를 실제 `<a href="kakaotalk://">` 링크로 바꿔, 복사와 카카오톡 열기가 같은 클릭 동작 안에서 곧바로 일어나게 수정(안드로이드 크롬·PWA에서 카톡이 안 열리던 문제).
