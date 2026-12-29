@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="app-version" content="15">
+<meta name="app-version" content="15.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -29,7 +29,7 @@
     overflow: hidden;
   }
   button { font-family: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  button:focus-visible, textarea:focus-visible { outline: 2.5px solid #14b8a6; outline-offset: 2px; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2.5px solid #14b8a6; outline-offset: 2px; }
   [hidden] { display: none !important; }
 
   .app {
@@ -202,6 +202,8 @@
     background: #FEE500; color: #191919;
     border-radius: 18px; padding: 18px;
     font-size: 17px; font-weight: 800; line-height: 1.25;
+    text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
     box-shadow: 0 8px 20px rgba(254, 229, 0, 0.35);
     transition: opacity .15s, transform .12s;
   }
@@ -409,12 +411,12 @@
   </main>
 
   <footer class="bottom">
-    <button type="button" class="kakao-btn dim" id="btnCopyKakao" aria-label="복사하고 카톡 열기">
+    <a class="kakao-btn dim" id="btnCopyKakao" href="kakaotalk://" draggable="false" aria-label="복사하고 카톡 열기">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="#191919" aria-hidden="true">
         <path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.87 5.31 4.68 6.72l-.95 3.49c-.08.3.26.54.52.37l4.15-2.75c.52.06 1.05.1 1.6.1 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/>
       </svg>
       <span>복사하고 카톡 열기</span>
-    </button>
+    </a>
     <button type="button" class="copy-only" id="btnCopyOnly">글자만 복사</button>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden>
       <span id="toastMsg"></span>
@@ -640,26 +642,47 @@
     });
   }
 
-  /* ══════════ 카카오톡 열기 (kakaotalk:// · play 스토어 튕김 방지) ══════════ */
-  function openKakaoTalk(){
+  /* ══════════ 복사하고 카톡 열기 (v15.1 · 실제 <a href="kakaotalk://"> 링크, 동기 처리) ══════════
+     · 버튼 자체가 kakaotalk:// 링크다. 누른 클릭 턴 안에서 동기적으로(execCommand) 복사하고
+       토스트를 띄운 뒤, 브라우저의 기본 링크 이동이 곧바로 kakaotalk:// 를 연다.
+     · 비동기 then·setTimeout 뒤에 열면 안드로이드 크롬이 사용자 동작 밖으로 보고 막는다.
+     · 내용이 비었거나 데스크톱, 복사 실패일 때만 preventDefault 로 이동을 막는다.
+     · Play 스토어로 튕기는 intent 스킴은 쓰지 않고 순수 kakaotalk:// 만 쓴다. */
+  function isMobileDevice(){
     var ua = navigator.userAgent || '';
-    if (!/Android|iPhone|iPad|iPod/i.test(ua)) return false;
-    setTimeout(function(){
-      try {
-        var a = document.createElement('a');
-        a.href = 'kakaotalk://';
-        a.style.position = 'fixed';
-        a.style.left = '-2000px';
-        a.style.top = '-2000px';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function(){ if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
-      } catch (e) {}
-    }, 40);
-    return true;
+    return /Android|iPhone|iPad|iPod/i.test(ua);
   }
-
-  function onCopy(openKakao){
+  function copySync(text){
+    var ok = legacyCopy(text);
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+        var p = navigator.clipboard.writeText(text);   // 병행 호출만 하고 기다리지 않는다
+        if (p && typeof p.catch === 'function') p.catch(function(){});
+      }
+    } catch (e) {}
+    return ok;
+  }
+  function copyFailed(){
+    try { handoverEl.focus(); handoverEl.select(); } catch (e) {}
+    showToast('복사가 안 됐어요. 내용이 선택됐으니 길게 눌러 직접 복사해 주세요.', { duration: 4500 });
+  }
+  function onCopyKakao(ev){
+    if (speech && speech.isRecording()) speech.stopNow();
+    var out = buildCopyText(handoverEl.value);
+    if (!out){
+      ev.preventDefault();
+      showToast('먼저 마이크를 누르고 말하거나 내용을 적어 주세요.');
+      return;
+    }
+    if (!isMobileDevice()) ev.preventDefault();   // 데스크톱: 무동작 kakaotalk:// 경고를 막는다
+    if (!copySync(out)){
+      ev.preventDefault();                          // 복사 실패 → 카톡을 열지 않고 직접 복사 안내
+      copyFailed();
+      return;
+    }
+    showToast('복사 완료! 카톡에서 원하는 방에 붙여넣기 하세요.');
+  }
+  function onCopyOnly(){
     if (speech && speech.isRecording()) speech.stopNow();
     var out = buildCopyText(handoverEl.value);
     if (!out){
@@ -668,16 +691,10 @@
     }
     copyText(out).then(function(ok){
       if (!ok){
-        try { handoverEl.focus(); handoverEl.select(); } catch (e) {}
-        showToast('복사가 안 됐어요. 내용이 선택됐으니 길게 눌러 직접 복사해 주세요.', { duration: 4500 });
+        copyFailed();
         return;
       }
-      if (openKakao){
-        showToast('복사 완료! 카톡에서 원하는 방에 붙여넣기 하세요.');
-        openKakaoTalk();
-      } else {
-        showToast('복사 완료! 원하는 곳에 붙여넣기 하세요.');
-      }
+      showToast('복사 완료! 원하는 곳에 붙여넣기 하세요.');
     });
   }
 
@@ -1329,8 +1346,10 @@
     syncCopyBtn();
   });
   btnClear.addEventListener('click', onClear);
-  btnCopyKakao.addEventListener('click', function(){ onCopy(true); });
-  btnCopyOnly.addEventListener('click', function(){ onCopy(false); });
+  btnCopyKakao.addEventListener('click', onCopyKakao);
+  btnCopyKakao.addEventListener('auxclick', function(ev){ ev.preventDefault(); });
+  btnCopyKakao.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+  btnCopyOnly.addEventListener('click', onCopyOnly);
   btnMic.addEventListener('click', function(ev){
     ev.preventDefault();
     speech.click();
