@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "인계콕 — 교대·당직 10초 인계장",
+  "name": "인계콕 — 말하고 바로 카톡으로 보내는 교대·당직 인계장",
   "short_name": "인계콕",
-  "description": "교대 전 10초 인계, 단톡방 복사, 5분 전 알람. 가입 없이 내 기기에만 저장되는 교대·당직 인계장.",
+  "description": "마이크로 말하고 복사해서 카카오톡으로 바로 넘어가는 초간단 교대·당직 인계장. 가입 없이 내 기기에만 저장됩니다.",
   "lang": "ko-KR",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -10,8 +10,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#F5F6F8",
-  "theme_color": "#F5F6F8",
+  "background_color": "#F8FAFC",
+  "theme_color": "#F8FAFC",
   "categories": ["productivity", "utilities"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
