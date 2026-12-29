@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="app-version" content="15.2">
+<meta name="app-version" content="15.3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -242,6 +242,12 @@
     padding: 4px 6px; margin: -4px -4px; flex: none;
     text-decoration: underline; text-underline-offset: 2px;
   }
+  /* 알림 시트가 열려 있을 때도 토스트가 시트 위에 보이도록 */
+  .toast.over-sheet {
+    position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+    margin: 0 auto; max-width: 440px; z-index: 120;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .35);
+  }
 
   /* ── 알림 설정 바텀 시트 ── */
   .sheet-backdrop {
@@ -317,6 +323,7 @@
   .tstep-num:focus-visible { outline: 2.5px solid #14b8a6; border-radius: 8px; }
   .tp-colon { font-size: 20px; font-weight: 800; color: #94a3b8; }
   .tp-preview { text-align: center; font-size: 12.5px; font-weight: 700; color: #0f766e; margin-top: 8px; }
+  .tp-preview.warn { color: #b45309; }
   @media (max-width: 350px) {
     .tstep-btn { width: 32px; }
     .tstep-num { width: 26px; font-size: 18px; }
@@ -332,6 +339,27 @@
     border-color: #14b8a6; background: #f0fdfa; color: #0f766e;
     box-shadow: 0 0 0 3px rgba(20, 184, 166, .12);
   }
+
+  .day-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+  .day-btn {
+    min-height: 44px; width: 100%; border-radius: 999px;
+    border: 1.5px solid #dbe2ec; background: #fff;
+    font-size: 14.5px; font-weight: 800; color: #475569; padding: 0;
+    transition: background .12s, border-color .12s, color .12s, transform .1s;
+  }
+  .day-btn:active { transform: scale(0.95); }
+  .day-btn[aria-pressed="true"] {
+    border-color: #0f766e; background: #0f766e; color: #fff;
+    box-shadow: 0 2px 8px rgba(15, 118, 110, .22);
+  }
+  .day-row.off .day-btn { opacity: .38; box-shadow: none; }
+  .day-row.off .day-btn[aria-pressed="true"] { background: #fff; border-color: #dbe2ec; color: #475569; }
+  .day-note {
+    margin-top: 7px; min-height: 17px;
+    font-size: 12px; font-weight: 600; line-height: 1.45; color: #64748b;
+  }
+  .day-note.once { color: #0f766e; }
+  .day-note.warn { color: #b45309; }
 
   .ics-btn {
     width: 100%; margin-top: 16px;
@@ -425,7 +453,7 @@
       <span>복사하고 카톡 열기</span>
     </a>
     <button type="button" class="copy-only" id="btnCopyOnly">글자만 복사</button>
-    <div class="ver" id="appVersion" aria-label="앱 버전">v15.2</div>
+    <div class="ver" id="appVersion" aria-label="앱 버전">v15.3</div>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden>
       <span id="toastMsg"></span>
       <button type="button" class="toast-act" id="toastAct" hidden>되돌리기</button>
@@ -481,6 +509,16 @@
         <button type="button" class="rep-btn" data-rep="weekday" aria-pressed="false">평일만</button>
         <button type="button" class="rep-btn" data-rep="once" aria-pressed="false">오늘 한 번만</button>
       </div>
+      <div class="day-row" id="dayRow" role="group" aria-label="알림 받을 요일 선택">
+        <button type="button" class="day-btn" data-day="MO" aria-pressed="false" aria-label="월요일">월</button>
+        <button type="button" class="day-btn" data-day="TU" aria-pressed="false" aria-label="화요일">화</button>
+        <button type="button" class="day-btn" data-day="WE" aria-pressed="false" aria-label="수요일">수</button>
+        <button type="button" class="day-btn" data-day="TH" aria-pressed="false" aria-label="목요일">목</button>
+        <button type="button" class="day-btn" data-day="FR" aria-pressed="false" aria-label="금요일">금</button>
+        <button type="button" class="day-btn" data-day="SA" aria-pressed="false" aria-label="토요일">토</button>
+        <button type="button" class="day-btn" data-day="SU" aria-pressed="false" aria-label="일요일">일</button>
+      </div>
+      <div class="day-note" id="dayNote" aria-live="polite"></div>
     </div>
 
     <button type="button" class="ics-btn" id="btnIcs">
@@ -530,6 +568,9 @@
   var alarmPreview = $('alarmPreview');
   var ampmBtns = Array.prototype.slice.call(document.querySelectorAll('.ampm-btn'));
   var repBtns = Array.prototype.slice.call(document.querySelectorAll('.rep-btn'));
+  var dayRow = $('dayRow');
+  var dayNote = $('dayNote');
+  var dayBtns = Array.prototype.slice.call(document.querySelectorAll('.day-btn'));
 
   var toastTimer = null;
   var toastAction = null;
@@ -583,6 +624,7 @@
     toastActEl.hidden = true;
     toastEl.hidden = true;
     toastEl.classList.remove('show');
+    toastEl.classList.remove('over-sheet');
   }
   function hideToast(){
     resetToast();
@@ -603,6 +645,7 @@
       toastAction = fn;
     }
     toastEl.hidden = false;
+    toastEl.classList.toggle('over-sheet', !!(alarmSheet && !alarmSheet.hidden));
     void toastEl.offsetWidth;
     toastEl.classList.add('show');
     var dur = typeof opts.duration === 'number' ? opts.duration : (opts.actionLabel ? 5000 : 3200);
@@ -755,7 +798,50 @@
   var REP_TEXT = { daily: '매일', weekday: '평일만', once: '오늘 한 번만' };
   var REP_FILE = { daily: '매일', weekday: '평일', once: '오늘' };
   var DEFAULT_TIME = '17:50';
+  var DAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];     // 월요일부터 일요일(ISO/RFC 순서)
+  var WEEKDAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR'];
+  var DAY_KO = { MO: '월', TU: '화', WE: '수', TH: '목', FR: '금', SA: '토', SU: '일' };
+  var JS_DAY_CODE = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];  // Date.getDay() 0=일 … 6=토
 
+  function normDays(arr){
+    var out = [];
+    if (!arr || typeof arr.indexOf !== 'function') return out;
+    for (var i = 0; i < DAY_CODES.length; i++){
+      if (arr.indexOf(DAY_CODES[i]) >= 0) out.push(DAY_CODES[i]);
+    }
+    return out;
+  }
+  function daysForRepeat(rep){
+    if (rep === 'daily') return DAY_CODES.slice();
+    if (rep === 'weekday') return WEEKDAY_CODES.slice();
+    return [];   // once · days 는 draft.days 를 쓴다
+  }
+  function classifyDays(days){
+    if (days.length === 7) return 'daily';
+    if (days.length === 5 && days.join(',') === WEEKDAY_CODES.join(',')) return 'weekday';
+    return 'days';
+  }
+  function dayKoList(days){
+    var out = [];
+    for (var i = 0; i < DAY_CODES.length; i++){
+      if (days.indexOf(DAY_CODES[i]) >= 0) out.push(DAY_KO[DAY_CODES[i]]);
+    }
+    return out;
+  }
+  function dayFileSuffix(days){
+    var out = [];
+    for (var i = 0; i < DAY_CODES.length; i++){
+      if (days.indexOf(DAY_CODES[i]) >= 0) out.push(DAY_KO[DAY_CODES[i]]);
+    }
+    return out.join('');
+  }
+  function alarmFileName(time, repeat, days){
+    var suffix = repeat === 'days' ? dayFileSuffix(days) : (REP_FILE[repeat] || '매일');
+    return '인계콕_알림_' + String(time).replace(':', '') + '_' + suffix + '.ics';
+  }
+
+  /* 저장값 읽기 — 예전 daily / weekday / once 저장값도 그대로 복원된다.
+     days 조합이 7일 전부면 daily, 월~금만이면 weekday 로 자동 승격한다. */
   function readAlarm(){
     try {
       var a = JSON.parse(localStorage.getItem(ALARM_KEY) || 'null');
@@ -764,16 +850,37 @@
       if (!/^\d{2}:\d{2}$/.test(tm)) return null;
       var hh = parseInt(tm.slice(0, 2), 10), mm = parseInt(tm.slice(3, 5), 10);
       if (isNaN(hh) || isNaN(mm) || hh > 23 || mm > 59) return null;
-      var rep = (a.repeat === 'weekday' || a.repeat === 'once') ? a.repeat : 'daily';
-      return { time: tm, repeat: rep };
+      var rep = a.repeat;
+      if (rep !== 'daily' && rep !== 'weekday' && rep !== 'once' && rep !== 'days') rep = 'daily';
+      var days;
+      if (rep === 'days'){
+        days = normDays(a.days);
+        var cls = classifyDays(days);
+        if (cls !== 'days') rep = cls;
+        if (rep !== 'days') days = daysForRepeat(rep);
+      } else {
+        days = daysForRepeat(rep);
+      }
+      return { time: tm, repeat: rep, days: days };
     } catch (e) { return null; }
   }
   function saveAlarm(){
-    try { localStorage.setItem(ALARM_KEY, JSON.stringify(alarm)); } catch (e) {}
+    try {
+      var out = { time: alarm.time, repeat: alarm.repeat };
+      if (alarm.repeat === 'days') out.days = alarm.days.slice();
+      localStorage.setItem(ALARM_KEY, JSON.stringify(out));
+    } catch (e) {}
   }
 
   var alarm = readAlarm();   // null 이면 아직 설정 전
-  var draft = null;          // 시트에서 편집 중인 값 { pm, h12, m, repeat }
+  var draft = null;          // 시트에서 편집 중인 값 { pm, h12, m, repeat, days }
+
+  function makeDraft(src){
+    var p = timeToParts(src.time);
+    var rep = src.repeat;
+    var days = rep === 'days' ? normDays(src.days) : daysForRepeat(rep);
+    return { pm: p.pm, h12: p.h12, m: p.m, repeat: rep, days: days };
+  }
 
   function timeToParts(t){
     var p = String(t || DEFAULT_TIME).split(':');
@@ -815,11 +922,37 @@
       var on = b.getAttribute('data-rep') === draft.repeat;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    alarmPreview.textContent = REP_TEXT[draft.repeat] + ' ' + fmtTime12(draft) + ' (' + partsToTime(draft) + ')에 알려 드려요';
+    dayBtns.forEach(function(b){
+      var on = draft.days.indexOf(b.getAttribute('data-day')) >= 0;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var once = draft.repeat === 'once';
+    dayRow.classList.toggle('off', once);
+    if (once){
+      dayNote.textContent = '오늘 한 번만 울려요 · 요일을 누르면 매주 반복으로 바뀌어요';
+      dayNote.className = 'day-note once';
+    } else if (draft.repeat === 'days' && draft.days.length === 0){
+      dayNote.textContent = '알림 받을 요일을 하나 이상 골라 주세요';
+      dayNote.className = 'day-note warn';
+    } else {
+      dayNote.textContent = '';
+      dayNote.className = 'day-note';
+    }
+    if (draft.repeat === 'days' && draft.days.length === 0){
+      alarmPreview.textContent = '요일을 하나 이상 골라 주세요';
+      alarmPreview.classList.add('warn');
+    } else {
+      alarmPreview.classList.remove('warn');
+      if (draft.repeat === 'days'){
+        alarmPreview.textContent = '매주 ' + dayKoList(draft.days).join('·') + ' ' + fmtTime12(draft) + ' (' + partsToTime(draft) + ')에 알려 드려요';
+      } else {
+        alarmPreview.textContent = REP_TEXT[draft.repeat] + ' ' + fmtTime12(draft) + ' (' + partsToTime(draft) + ')에 알려 드려요';
+      }
+    }
   }
 
   function commitDraft(){
-    alarm = { time: partsToTime(draft), repeat: draft.repeat };
+    alarm = { time: partsToTime(draft), repeat: draft.repeat, days: draft.days.slice() };
     saveAlarm();
     updateAlarmBell();
     renderAlarmSheet();
@@ -828,8 +961,7 @@
   function openAlarmSheet(){
     if (!alarmSheet.hidden) return;
     var src = alarm || { time: DEFAULT_TIME, repeat: 'daily' };
-    var p = timeToParts(src.time);
-    draft = { pm: p.pm, h12: p.h12, m: p.m, repeat: src.repeat };
+    draft = makeDraft(src);
     renderAlarmSheet();
     alarmSheet.hidden = false;
     syncBackNav();
@@ -873,29 +1005,41 @@
   function icsLocal(d){
     return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + pad2(d.getMinutes()) + '00';
   }
-  function alarmStart(time, repeat, now){
+  function alarmStart(time, repeat, now, days){
     var p = String(time).split(':');
     var hh = parseInt(p[0], 10), mm = parseInt(p[1], 10);
     if (isNaN(hh) || isNaN(mm)) return null;
     if (repeat === 'once') return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+    var want;
+    if (repeat === 'daily') want = DAY_CODES.slice();
+    else if (repeat === 'weekday') want = WEEKDAY_CODES.slice();
+    else if (repeat === 'days') want = normDays(days);
+    else return null;
+    if (!want.length) return null;
     for (var i = 0; i < 8; i++){
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0, 0);
       if (d.getTime() <= now.getTime()) continue;
-      if (repeat === 'weekday' && (d.getDay() === 0 || d.getDay() === 6)) continue;
+      if (want.indexOf(JS_DAY_CODE[d.getDay()]) < 0) continue;
       return d;
     }
     return null;
   }
-  function buildAlarmICS(time, repeat, now){
+  function buildAlarmICS(time, repeat, now, days){
     now = now || new Date();
-    if (repeat !== 'weekday' && repeat !== 'once') repeat = 'daily';
-    var st = alarmStart(time, repeat, now);
+    if (repeat !== 'weekday' && repeat !== 'once' && repeat !== 'days') repeat = 'daily';
+    var want;
+    if (repeat === 'days') want = normDays(days);
+    else if (repeat === 'weekday') want = WEEKDAY_CODES.slice();
+    else want = DAY_CODES.slice();
+    if (repeat === 'days' && !want.length) return null;          // 고른 요일이 0개
+    var st = alarmStart(time, repeat, now, want);
     if (!st) return null;
     if (repeat === 'once' && st.getTime() <= now.getTime()) return null;   // 오늘 그 시각은 이미 지남
     var en = new Date(st.getTime() + 15 * 60000);
     var stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
     var summary = '인계콕 — 인계사항 적을 시간이에요';
     var desc = '인계사항을 적어 카톡으로 보내세요.\n알림을 누르면 인계콕이 열려요.\n' + ICS_URL;
+    var uidTail = repeat === 'days' ? ('days-' + want.join('')) : repeat;
     var lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -914,13 +1058,13 @@
       'END:STANDARD',
       'END:VTIMEZONE',
       'BEGIN:VEVENT',
-      'UID:ingye-kok-alarm-' + String(time).replace(':', '') + '-' + repeat + '@ingye-kok',
+      'UID:ingye-kok-alarm-' + String(time).replace(':', '') + '-' + uidTail + '@ingye-kok',
       'DTSTAMP:' + stamp,
       'DTSTART;TZID=Asia/Seoul:' + icsLocal(st),
       'DTEND;TZID=Asia/Seoul:' + icsLocal(en)
     ];
-    if (repeat === 'daily') lines.push('RRULE:FREQ=DAILY');
-    else if (repeat === 'weekday') lines.push('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+    if (repeat === 'daily' || (repeat === 'days' && want.length === 7)) lines.push('RRULE:FREQ=DAILY');
+    else if (repeat === 'weekday' || repeat === 'days') lines.push('RRULE:FREQ=WEEKLY;BYDAY=' + want.join(','));
     lines.push('SUMMARY:' + icsEsc(summary));
     lines.push('DESCRIPTION:' + icsEsc(desc));
     lines.push('URL:' + ICS_URL);
@@ -939,21 +1083,25 @@
     if (!draft) return;
     var now = new Date();
     var time = partsToTime(draft);
-    var ics = buildAlarmICS(time, draft.repeat, now);
+    if (draft.repeat === 'days' && draft.days.length === 0){
+      showToast("알림을 받을 요일을 하나 이상 선택하거나 '오늘 한 번만'을 눌러 주세요.");
+      return;
+    }
+    var ics = buildAlarmICS(time, draft.repeat, now, draft.days);
     if (!ics){
       showToast(draft.repeat === 'once'
-        ? '오늘 이 시각은 이미 지났어요. 매일이나 평일만을 고르면 다음 알림부터 받을 수 있어요.'
+        ? "오늘 이 시각은 이미 지났어요. '매일'이나 요일을 고르면 다음 알림부터 받을 수 있어요."
         : '알림 시간을 다시 골라 주세요.');
       return;
     }
-    alarm = { time: time, repeat: draft.repeat };
+    alarm = { time: time, repeat: draft.repeat, days: draft.days.slice() };
     saveAlarm();
     updateAlarmBell();
     var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     var dlUrl = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = dlUrl;
-    a.download = '인계콕_알림_' + time.replace(':', '') + '_' + REP_FILE[draft.repeat] + '.ics';
+    a.download = alarmFileName(time, draft.repeat, draft.days);
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
@@ -1359,6 +1507,8 @@
     todayInfo: todayInfo,
     buildAlarmICS: buildAlarmICS,
     alarmStart: alarmStart,
+    alarmFileName: alarmFileName,
+    classifyDays: classifyDays,
     getAlarm: function(){ return alarm; },
     kakaoLaunchUrl: kakaoLaunchUrl
   };
@@ -1389,7 +1539,26 @@
     b.addEventListener('click', function(){ if (!draft) return; draft.pm = b.getAttribute('data-ampm') === 'pm'; commitDraft(); });
   });
   repBtns.forEach(function(b){
-    b.addEventListener('click', function(){ if (!draft) return; draft.repeat = b.getAttribute('data-rep'); commitDraft(); });
+    b.addEventListener('click', function(){
+      if (!draft) return;
+      var rep = b.getAttribute('data-rep');
+      draft.repeat = rep;
+      draft.days = daysForRepeat(rep);
+      commitDraft();
+    });
+  });
+  dayBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      if (!draft) return;
+      var code = b.getAttribute('data-day');
+      var days = draft.days.slice();
+      var i = days.indexOf(code);
+      if (i >= 0) days.splice(i, 1); else days.push(code);
+      days = normDays(days);
+      draft.days = days;
+      draft.repeat = classifyDays(days);
+      commitDraft();
+    });
   });
   document.getElementById('btnHrMinus').addEventListener('click', function(){ stepHour(-1); });
   document.getElementById('btnHrPlus').addEventListener('click', function(){ stepHour(1); });
