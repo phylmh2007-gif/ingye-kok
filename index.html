@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="app-version" content="15.1">
+<meta name="app-version" content="15.2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -218,6 +218,13 @@
     transition: transform .12s;
   }
   .copy-only:active { transform: scale(0.985); }
+  .ver {
+    align-self: center; margin-top: -3px;
+    font-size: 11px; font-weight: 600; line-height: 1;
+    letter-spacing: .02em; color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+    user-select: none; -webkit-user-select: none;
+  }
 
   .toast {
     display: flex; align-items: center; justify-content: center; gap: 6px 10px; flex-wrap: wrap;
@@ -411,13 +418,14 @@
   </main>
 
   <footer class="bottom">
-    <a class="kakao-btn dim" id="btnCopyKakao" href="kakaotalk://" draggable="false" aria-label="복사하고 카톡 열기">
+    <a class="kakao-btn dim" id="btnCopyKakao" href="kakaotalk://launch" draggable="false" aria-label="복사하고 카톡 열기">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="#191919" aria-hidden="true">
         <path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.87 5.31 4.68 6.72l-.95 3.49c-.08.3.26.54.52.37l4.15-2.75c.52.06 1.05.1 1.6.1 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/>
       </svg>
       <span>복사하고 카톡 열기</span>
     </a>
     <button type="button" class="copy-only" id="btnCopyOnly">글자만 복사</button>
+    <div class="ver" id="appVersion" aria-label="앱 버전">v15.2</div>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden>
       <span id="toastMsg"></span>
       <button type="button" class="toast-act" id="toastAct" hidden>되돌리기</button>
@@ -642,12 +650,26 @@
     });
   }
 
-  /* ══════════ 복사하고 카톡 열기 (v15.1 · 실제 <a href="kakaotalk://"> 링크, 동기 처리) ══════════
-     · 버튼 자체가 kakaotalk:// 링크다. 누른 클릭 턴 안에서 동기적으로(execCommand) 복사하고
-       토스트를 띄운 뒤, 브라우저의 기본 링크 이동이 곧바로 kakaotalk:// 를 연다.
+  /* ══════════ 복사하고 카톡 열기 (v15.2 · 동기 <a href> 링크 + Android intent://launch) ══════════
+     · 버튼 자체가 카톡을 여는 링크다. 누른 클릭 턴 안에서 동기적으로(execCommand) 복사하고
+       토스트를 띄운 뒤, 브라우저의 기본 링크 이동이 곧바로 카카오톡을 연다.
      · 비동기 then·setTimeout 뒤에 열면 안드로이드 크롬이 사용자 동작 밖으로 보고 막는다.
-     · 내용이 비었거나 데스크톱, 복사 실패일 때만 preventDefault 로 이동을 막는다.
-     · Play 스토어로 튕기는 intent 스킴은 쓰지 않고 순수 kakaotalk:// 만 쓴다. */
+     · 안드로이드(Android UA)는 Chrome 공식 intent:// 형식으로 연다.
+       intent://launch#Intent;scheme=kakaotalk;package=com.kakao.talk;S.browser_fallback_url=...;end
+       — 카톡이 있으면 바로 앱을 열고, 못 열거나 앱이 없으면 Play 스토어가 아니라 인계콕 페이지로 돌아온다.
+     · 그 밖의 기기(iOS 등)는 kakaotalk://launch 를 그대로 쓴다.
+     · 내용이 비었거나 데스크톱, 복사 실패일 때만 preventDefault 로 이동을 막는다. */
+  var KAKAO_IOS_URL = 'kakaotalk://launch';
+  var KAKAO_ANDROID_URL = 'intent://launch#Intent;scheme=kakaotalk;package=com.kakao.talk;S.browser_fallback_url=https%3A%2F%2Fphylmh2007-gif.github.io%2Fingye-kok%2F;end';
+  function isAndroidDevice(){
+    return /Android/i.test(navigator.userAgent || '');
+  }
+  function kakaoLaunchUrl(){
+    return isAndroidDevice() ? KAKAO_ANDROID_URL : KAKAO_IOS_URL;
+  }
+  function applyKakaoHref(){
+    btnCopyKakao.setAttribute('href', kakaoLaunchUrl());
+  }
   function isMobileDevice(){
     var ua = navigator.userAgent || '';
     return /Android|iPhone|iPad|iPod/i.test(ua);
@@ -674,7 +696,7 @@
       showToast('먼저 마이크를 누르고 말하거나 내용을 적어 주세요.');
       return;
     }
-    if (!isMobileDevice()) ev.preventDefault();   // 데스크톱: 무동작 kakaotalk:// 경고를 막는다
+    if (!isMobileDevice()) ev.preventDefault();   // 데스크톱: 무동작 카톡 링크 경고를 막는다
     if (!copySync(out)){
       ev.preventDefault();                          // 복사 실패 → 카톡을 열지 않고 직접 복사 안내
       copyFailed();
@@ -1337,7 +1359,8 @@
     todayInfo: todayInfo,
     buildAlarmICS: buildAlarmICS,
     alarmStart: alarmStart,
-    getAlarm: function(){ return alarm; }
+    getAlarm: function(){ return alarm; },
+    kakaoLaunchUrl: kakaoLaunchUrl
   };
 
   /* ══════════ 이벤트 연결 ══════════ */
@@ -1396,6 +1419,7 @@
   inpMin.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); inpMin.blur(); } });
 
   /* ══════════ 시작 ══════════ */
+  applyKakaoHref();
   handoverEl.value = readText();
   updateDatePill();
   syncCopyBtn();
